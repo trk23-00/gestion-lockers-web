@@ -50,7 +50,7 @@ const sections: Record<string, Section> = {
     label: "Traslados",
     icon: "imgSvg3.svg",
     group: "OPERACIÓN",
-    tabs: ["Preparación", "Despachos", "Recepciones", "Historial"],
+    tabs: ["Crear traslado", "Despacho", "Historial", "Editar", "Despachar"],
     description:
       "Prepara, despacha y confirma cada paquete en su sucursal de destino.",
   },
@@ -85,7 +85,7 @@ const sections: Record<string, Section> = {
     label: "Notificaciones",
     icon: "imgSvg6.svg",
     group: "GESTIÓN",
-    tabs: ["Por realizar", "Realizadas"],
+    tabs: ["Crear notificación", "Editar", "Por realizar", "Realizadas"],
     description:
       "Registra los avisos realizados cuando existe un teléfono del destinatario.",
   },

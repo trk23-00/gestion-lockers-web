@@ -148,6 +148,16 @@ Prueba específica con DB temporal: `npm test -- tests/correcciones-operaciones.
 
 No se requiere una pasarela para registrar efectivo/QR/transferencia: el prototipo registra el movimiento después del pago externo. No cobra tarjetas ni procesa dinero por Internet.
 
+## Submenús de Traslados, Notificaciones y Reportes
+
+Para actualizar una instalación existente ejecute `npm run db:migrate`, `npx prisma generate` y reinicie Next. La migración `202611270001_estados_notificaciones` conserva los avisos existentes y agrega su anulación con motivo e historial de auditoría.
+
+- **Traslados:** Crear traslado registra la preparación; Despachar confirma la salida de los preparados; Despacho consulta los que están en tránsito; Editar permite corregir los preparados y avanzar sus estados mediante despacho o recepción de cada paquete en destino; Historial permite consultar todos. Los enlaces antiguos Preparación, Despachos y Recepciones abren las vistas equivalentes. El recepcionista conserva En curso e Historial como consultas.
+- **Notificaciones:** Crear notificación registra un aviso después de comunicarlo; Por realizar consulta candidatos que aún cumplen deuda, fecha y teléfono; Realizadas consulta avisos activos; Editar permite registrar los pendientes como realizados o anular registros incorrectos con motivo. La anulación conserva el contenido original y quién realizó el cambio en auditoría; permite volver a registrar el aviso si todavía es elegible. No programa ni envía mensajes automáticamente. El cliente conserva su bandeja Recibidas y sus acciones de lectura/ocultación.
+- **Reportes:** Operación, Ocupación, Traslados y Caja se acceden desde el desplegable de la barra lateral. Las consultas de traslados en reportes e historial no modifican estados.
+
+Para ejecutar la prueba del recorrido, use `npm test -- tests/submenus-traslados-notificaciones-reportes.spec.ts`. Crea sus datos en una base temporal y comprueba navegación, permisos, recepción en destino, anulación de avisos y conservación del historial.
+
 ## Verificaciones automáticas
 
 ```powershell

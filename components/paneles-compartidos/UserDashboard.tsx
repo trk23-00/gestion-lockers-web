@@ -16,7 +16,15 @@ const submenuSections = [
   "pagos",
   "usuarios",
   "almacenes",
+  "traslados",
+  "notificaciones",
+  "reportes",
 ];
+const legacyTransferViews: Record<string, string> = {
+  Preparación: "Crear traslado",
+  Despachos: "Despachar",
+  Recepciones: "Editar",
+};
 const legacyStorageViews: Record<string, string> = {
   Ocupación: "Nuevo locker",
   Reubicaciones: "Por ubicar",
@@ -45,7 +53,15 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
   const title =
     section === "cuenta"
       ? "Mi cuenta"
-      : ["recepcion", "entregas", "pagos", "almacenes"].includes(section)
+      : [
+            "recepcion",
+            "entregas",
+            "pagos",
+            "almacenes",
+            "traslados",
+            "notificaciones",
+            "reportes",
+          ].includes(section)
         ? `${current?.label || ""} / ${tab || current?.tabs[0] || ""}`
         : section === "usuarios"
           ? tab || "Usuarios"
@@ -109,7 +125,9 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
                 ? legacyPaymentViews[requestedTab] || requestedTab
                 : id === "almacenes"
                   ? legacyStorageViews[requestedTab] || requestedTab
-                  : requestedTab;
+                  : id === "traslados" && role !== "empleado"
+                    ? legacyTransferViews[requestedTab] || requestedTab
+                    : requestedTab;
       const mod = navigation(role).find((m) => m.id === id);
       setSection(mod ? id : id === "cuenta" ? "cuenta" : "general");
       setTab(mod?.tabs.includes(wanted) ? wanted : mod?.tabs[0] || "");
@@ -317,7 +335,12 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
             {modules.some((m) => m.id === "notificaciones") && (
               <button
                 className={styles.softButton}
-                onClick={() => navigate("notificaciones")}
+                onClick={() =>
+                  navigate(
+                    "notificaciones",
+                    role === "cliente" ? "Recibidas" : "Por realizar",
+                  )
+                }
               >
                 Avisos
               </button>

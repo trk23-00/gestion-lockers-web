@@ -188,6 +188,8 @@ model movimiento {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model notificacion {
+  anulado_en           DateTime?              @db.Timestamptz(6)
+  motivo_anulacion     String?
   id_notificacion      BigInt                 @id @default(autoincrement())
   id_pago_pendiente    BigInt
   tipo                 String                 @db.VarChar(25)
@@ -199,7 +201,7 @@ model notificacion {
   pago_pendiente       pago_pendiente         @relation(fields: [id_pago_pendiente], references: [id_pago_pendiente], onDelete: NoAction, onUpdate: NoAction)
   notificacion_lectura notificacion_lectura[]
 
-  @@unique([id_pago_pendiente, tipo])
+  @@index([id_pago_pendiente, tipo])
 }
 
 model notificacion_lectura {

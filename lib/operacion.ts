@@ -285,6 +285,7 @@ export async function consultarDatos(s: Sesion) {
             pago_pendiente: { paquete: pkgWhere },
             ...(client
               ? {
+                  anulado_en: null,
                   NOT: {
                     notificacion_lectura: {
                       some: { id_usuario: s.id, oculta: true },
@@ -1169,6 +1170,42 @@ export async function modificar(
         });
       }
       if (recurso === "notificaciones") {
+        if (method === "PATCH" && esAdministrador(s.rol.nivel)) {
+          camposCorreccion(b, []);
+          elegir(b.accion, ["anular"]);
+          const motivo = texto(b.motivo, 2000, true);
+          const notificationId = id(b.id);
+          await tx.$queryRaw`SELECT id_notificacion FROM notificacion WHERE id_notificacion=${notificationId} FOR UPDATE`;
+          const before = await tx.notificacion.findUnique({
+            where: { id_notificacion: notificationId },
+            include: { pago_pendiente: { include: { paquete: true } } },
+          });
+          exigir(before, "Aviso inexistente.", 404);
+          exigir(!before.anulado_en, "El aviso ya está anulado.", 409);
+          const after = await tx.notificacion.update({
+            where: { id_notificacion: notificationId },
+            data: {
+              anulado_en: await fechaOperacion(tx),
+              motivo_anulacion: motivo,
+            },
+          });
+          await tx.auditoria_operacion.create({
+            data: {
+              entidad: "notificacion",
+              id_registro: notificationId,
+              accion: "anular",
+              motivo,
+              antes: jsonAuditoria(before),
+              despues: jsonAuditoria(after),
+              id_empleado: s.id_persona,
+              id_sucursal:
+                before.pago_pendiente.paquete.id_sucursal_actual ||
+                s.persona.empleado!.id_sucursal,
+              fecha: await fechaOperacion(tx),
+            },
+          });
+          return { id: notificationId };
+        }
         if (method === "POST") {
           permitir(s, 1);
           // Prisma calcula algunos defaults de fecha en el cliente; el registro
@@ -1190,9 +1227,11 @@ export async function modificar(
             },
           });
         }
+        if (b.accion) permitir(s, 1);
         permitir(s, 4);
         const n = await tx.notificacion.findFirst({
           where: {
+            anulado_en: null,
             id_notificacion: id(b.id),
             pago_pendiente: { paquete: filtroPaquete(s) },
           },

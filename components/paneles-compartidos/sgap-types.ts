@@ -99,6 +99,8 @@ export type Transfer = {
   }[];
 };
 export type Notice = {
+  anulado_en: string | null;
+  motivo_anulacion: string | null;
   id_notificacion: string;
   tipo: string;
   contenido: string;
