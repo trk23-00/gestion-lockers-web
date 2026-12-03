@@ -92,6 +92,24 @@ docker compose stop
 
 Para volver a iniciarla: `docker compose start`. El volumen `lockers_postgres` conserva los datos. No elimine el volumen para una actualización ordinaria.
 
+## Editar la interfaz de los paneles
+
+Los cuatro perfiles usan `components/paneles-compartidos/UserDashboard.tsx`. Ese archivo muestra cómo se ensamblan las partes del panel.
+
+| Si quieres cambiar | Archivo en `components/` |
+| --- | --- |
+| Encabezado, perfil o botón de avisos | `paneles-compartidos/dashboard/DashboardHeader.tsx` |
+| Barra lateral, marca o botones de cuenta y sesión | `paneles-compartidos/dashboard/DashboardSidebar.tsx` |
+| Orden, íconos, descripciones o etiquetas del menú | `paneles-compartidos/sgap-navigation.ts` |
+| Título del contenido, selector de sucursal o estado de carga | `paneles-compartidos/dashboard/DashboardContent.tsx` |
+| Textos, botones o tablas de una pantalla | `paneles-compartidos/vistas/Vista*.tsx`. Por ejemplo, `VistaRecepcion.tsx`. |
+| Columnas compartidas de paquetes o traslados | `paneles-compartidos/ui/PackageTable.tsx` o `TransferTable.tsx` |
+| Formularios compartidos entre módulos | `paneles-compartidos/workspace-view.tsx` |
+| Direcciones, mapas y redes sociales del pie | `General-frames/PublicFooter.tsx` |
+| Estilos del panel y de las vistas | `paneles-compartidos/UserDashboard.module.css` |
+
+Cada vista contiene sus textos, secciones y columnas propias. Para renombrar un módulo, edita su `label` en el menú. Para cambiar el nombre visible de una pestaña, añade `tabLabels: { "Registrar cobro": "Nuevo cobro" }` a la sección correspondiente. Conserva la clave de `tabs` para que la URL y la selección de la vista sigan funcionando.
+
 ## Qué permite cada panel
 
 | Módulo                 | Administrador                                                                               | Recepcionista                                                                      | Almacenero                                                   | Cliente                                |

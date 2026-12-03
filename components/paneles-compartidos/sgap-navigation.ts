@@ -1,15 +1,18 @@
 import { type PanelRole } from "@/lib/paneles";
 
-type Section = {
+export type DashboardSection = {
   id: string;
   label: string;
   icon: string;
   group: string;
+  // Las claves de tabs se usan en la URL y en las condiciones de cada vista.
   tabs: string[];
+  tabLabels?: Record<string, string>;
+  submenu?: boolean;
   description: string;
 };
 
-const sections: Record<string, Section> = {
+const sections: Record<string, DashboardSection> = {
   general: {
     id: "general",
     label: "Panel general",
@@ -20,6 +23,7 @@ const sections: Record<string, Section> = {
   },
   recepcion: {
     id: "recepcion",
+    submenu: true,
     label: "Recepción",
     icon: "imgSvg.svg",
     group: "OPERACIÓN",
@@ -29,6 +33,7 @@ const sections: Record<string, Section> = {
   },
   entregas: {
     id: "entregas",
+    submenu: true,
     label: "Entrega",
     icon: "imgSvg3.svg",
     group: "OPERACIÓN",
@@ -38,6 +43,7 @@ const sections: Record<string, Section> = {
   },
   almacenes: {
     id: "almacenes",
+    submenu: true,
     label: "Almacenes y lockers",
     icon: "imgSvg2.svg",
     group: "OPERACIÓN",
@@ -47,6 +53,7 @@ const sections: Record<string, Section> = {
   },
   traslados: {
     id: "traslados",
+    submenu: true,
     label: "Traslados",
     icon: "imgSvg3.svg",
     group: "OPERACIÓN",
@@ -56,6 +63,7 @@ const sections: Record<string, Section> = {
   },
   pagos: {
     id: "pagos",
+    submenu: true,
     label: "Pagos",
     icon: "imgSvg4.svg",
     group: "GESTIÓN",
@@ -65,6 +73,7 @@ const sections: Record<string, Section> = {
   },
   usuarios: {
     id: "usuarios",
+    submenu: true,
     label: "Usuarios",
     icon: "imgSvg5.svg",
     group: "GESTIÓN",
@@ -82,6 +91,7 @@ const sections: Record<string, Section> = {
   },
   notificaciones: {
     id: "notificaciones",
+    submenu: true,
     label: "Notificaciones",
     icon: "imgSvg6.svg",
     group: "GESTIÓN",
@@ -91,6 +101,7 @@ const sections: Record<string, Section> = {
   },
   reportes: {
     id: "reportes",
+    submenu: true,
     label: "Reportes",
     icon: "imgSvg7.svg",
     group: "GESTIÓN",
@@ -109,7 +120,11 @@ const sections: Record<string, Section> = {
   },
 };
 
-export function navigation(role: PanelRole): Section[] {
+export function tabLabel(section: DashboardSection | undefined, tab: string) {
+  return section?.tabLabels?.[tab] ?? tab;
+}
+
+export function navigation(role: PanelRole): DashboardSection[] {
   const ids =
     role === "administrador"
       ? [
