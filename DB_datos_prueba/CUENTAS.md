@@ -42,7 +42,7 @@ María y Jorge actúan como comerciantes/remitentes; Ana y Luis como compradores
 
 - **Recepción Demo** — Recepcionista, sucursal Central
   - Correo: `recepcion@lockers.local`
-  - Contraseña: `LockersDemo2026!`
+    - Contraseña: `LockersDemo2026!`
   - CI: `90000002`
 
 - **Sofía Méndez** — Recepcionista, sucursal Norte

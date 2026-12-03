@@ -301,7 +301,14 @@ function FormDialog({
       >
         <span>
           {field.label}
-          {field.required ? " *" : ""}
+          {field.required && (
+            <>
+              {" "}
+              <span className={styles.requiredMark} aria-hidden="true">
+                *
+              </span>
+            </>
+          )}
         </span>
         {field.type === "checkbox" ? (
           <input
@@ -408,7 +415,9 @@ function FormDialog({
         </div>
         {form.packageOptions && (
           <fieldset className={styles.packageSelect}>
-            <legend>Paquetes *</legend>
+            <legend>
+              Paquetes <span className={styles.requiredMark}>*</span>
+            </legend>
             {form.packageOptions.length ? (
               form.packageOptions.map((p) => (
                 <label key={p.id_paquete}>
