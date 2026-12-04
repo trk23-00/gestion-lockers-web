@@ -15,8 +15,7 @@ export default function ServicesPanel() {
   return (
     <section className={styles.services} aria-labelledby="services-title">
       <div className={styles.sectionHeading}>
-        <span className={styles.eyebrow}><Image src="/cofre/sparkles.svg" alt="" width={32} height={32} />Nuestros servicios</span>
-        <h1 id="services-title">Todo para cuidar tus <span>paquetes</span></h1>
+        <h1 id="services-title"><span>Servicios</span></h1>
         <p>Almacenamiento seguro, retiro rápido y avisos al instante, a tu medida.</p>
       </div>
       <div className={styles.serviceGrid}>

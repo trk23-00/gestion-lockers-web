@@ -19,7 +19,7 @@
   position: absolute;
   inset: 0;
   background: url("/cofre/background.jpg") center / cover no-repeat;
-  opacity: .08;
+  opacity: .20;
   z-index: -1;
   pointer-events: none;
 }
