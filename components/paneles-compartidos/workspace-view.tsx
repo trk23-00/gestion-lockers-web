@@ -43,10 +43,25 @@ export function createWorkspaceView(
     data.usuario.id_sucursal ||
     data.sucursales.find((b) => b.activa)?.id_sucursal ||
     "";
+  const operationBranch =
+    (admin ? data.usuario.id_sucursal_operativa : data.usuario.id_sucursal) ||
+    "";
+  const operationBranchName = data.sucursales.find(
+    (b) => b.activa && b.id_sucursal === operationBranch,
+  )?.nombre;
+  const branchContext = (label: string) =>
+    operationBranchName ? { label, name: operationBranchName } : undefined;
+  const missingBranch = operationBranchName
+    ? undefined
+    : "Seleccione una sucursal activa en el Panel general para realizar esta operación.";
   const packages = data.paquetes.filter(
       (p) => !branch || p.id_sucursal_actual === branch,
     ),
-    lockers = data.lockers.filter((l) => !branch || l.id_sucursal === branch);
+    lockers = data.lockers.filter(
+      (l) =>
+        !(branch || (nivel === 2 && operationBranch)) ||
+        l.id_sucursal === (branch || operationBranch),
+    );
   const branchOptions = data.sucursales
     .filter(
       (b) => b.activa && (admin || b.id_sucursal === data.usuario.id_sucursal),
@@ -81,21 +96,16 @@ export function createWorkspaceView(
   ) {
     setForm({ title, resource, fields, initial, method, ...extras });
   }
-  function remove(
-    title: string,
-    resource: string,
-    initial: Record<string, unknown>,
-  ) {
-    open(title, resource, [], initial, "DELETE", {
-      help: "La eliminación es definitiva y se permite únicamente si el registro no tiene historial asociado. Si está en uso, desactívelo.",
-    });
-  }
   function reception() {
     open(
       "Nueva recepción",
       "recepciones",
       [
-        select("id_sucursal", "Sucursal", branchOptions),
+        select("id_sucursal_destino", "Sucursal de destino", allBranches),
+        text("cliente_nuevo", "Registrar un cliente nuevo", false, "checkbox"),
+        text("cliente_nombre", "Nombre del cliente", true),
+        text("cliente_ci", "CI del cliente", true),
+        text("cliente_telefono", "Teléfono del cliente"),
         select(
           "id_cliente",
           "Cliente que deja los paquetes",
@@ -108,34 +118,45 @@ export function createWorkspaceView(
         ),
         text("observaciones", "Observaciones", false, "textarea"),
       ],
-      { id_sucursal: branchId },
+      { id_sucursal: operationBranch },
       "POST",
       {
         reception: true,
+        branchContext: branchContext("Sucursal de origen"),
+        blocked: missingBranch,
         help: "Un documento agrupa todos los paquetes de esta recepción. El pago anticipado registra el ingreso efectivo de dinero.",
       },
     );
   }
+  const deliveryPackages = packages.filter(
+    (p) =>
+      ["recibido", "almacenado"].includes(p.estado) &&
+      p.id_sucursal_actual === operationBranch &&
+      p.detalle_documento.some(
+        (d) =>
+          d.tipo_documento === "recepcion" &&
+          d.documento.id_sucursal_destino === operationBranch,
+      ),
+  );
   function delivery(p?: Package) {
     open(
       "Registrar entrega",
       "entregas",
       [
-        select("id_sucursal", "Sucursal", branchOptions),
         text("ci_destinatario", "CI de quien recoge"),
         text("nombre_destinatario", "Nombre (opcional)"),
         text("telefono_destinatario", "Teléfono (opcional)"),
         text("observaciones", "Observaciones", false, "textarea"),
       ],
       {
-        id_sucursal: p?.id_sucursal_actual || branchId,
+        id_sucursal: operationBranch,
         paquetes: p ? [p.id_paquete] : [],
       },
       "POST",
       {
-        packageOptions: packages.filter((p) =>
-          ["recibido", "almacenado"].includes(p.estado),
-        ),
+        blocked: missingBranch,
+        branchContext: branchContext("Sucursal de entrega"),
+        packageOptions: deliveryPackages,
         help: "Todos los paquetes deben pertenecer a la sucursal elegida y tener saldo cero. El sistema libera sus lockers al entregar.",
       },
     );
@@ -145,7 +166,6 @@ export function createWorkspaceView(
       refund ? "Devolución monetaria total" : "Registrar cobro completo",
       refund ? "devoluciones" : "cobros",
       [
-        select("id_sucursal", "Caja / sucursal", branchOptions),
         select(
           "pagador",
           refund ? "Receptor del dinero" : "Quién paga",
@@ -158,12 +178,14 @@ export function createWorkspaceView(
       ],
       {
         id_paquete: p.id_paquete,
-        id_sucursal: p.id_sucursal_actual || branchId,
+        id_sucursal: operationBranch,
         pagador: refund ? "cliente" : "destinatario",
         medio: "efectivo",
       },
       "POST",
       {
+        blocked: missingBranch,
+        branchContext: branchContext("Sucursal de caja"),
         help: `${p.codigo} · ${refund ? "Se devuelve la totalidad del dinero cobrado. Esta operación no devuelve físicamente el paquete." : `Saldo mostrado: ${money(debt(p))}. Los recargos se recalculan al confirmar. Registre el cobro después de recibir el dinero.`}`,
       },
     );
@@ -187,42 +209,25 @@ export function createWorkspaceView(
       },
     );
   }
-  function transfer(t?: Transfer) {
+  function transfer() {
     open(
-      t ? "Editar traslado" : "Preparar traslado",
+      "Despachar paquetes pendientes",
       "traslados",
       [
-        ...(!t
-          ? [select("id_sucursal_origen", "Sucursal de origen", branchOptions)]
-          : []),
+        select("id_sucursal_origen", "Sucursal de origen", allBranches),
         select("id_sucursal_destino", "Sucursal de destino", allBranches),
         text("observaciones", "Observaciones", false, "textarea"),
       ],
-      t
-        ? {
-            id: t.id_traslado,
-            id_sucursal_destino: t.id_sucursal_destino,
-            observaciones: t.observaciones,
-          }
-        : { id_sucursal_origen: branchId, paquetes: [] },
-      t ? "PATCH" : "POST",
-      !t
-        ? {
-            packageOptions: packages.filter(
-              (p) =>
-                ["recibido", "almacenado"].includes(p.estado) &&
-                !data.traslados.some(
-                  (t) =>
-                    ["preparado", "en_traslado"].includes(t.estado) &&
-                    t.detalle_traslado.some(
-                      (d) =>
-                        d.paquete.id_paquete === p.id_paquete && !d.recibido_en,
-                    ),
-                ),
-            ),
-            help: "Seleccione paquetes de la sucursal de origen. Sus lockers se liberan al despachar.",
-          }
-        : {},
+      {
+        id_sucursal_origen: branch || data.usuario.id_sucursal || "",
+        paquetes: [],
+      },
+      "POST",
+      {
+        packageOptions: data.paquetes.filter(
+          (p) => p.estado === "pendiente_traslado",
+        ),
+      },
     );
   }
   async function packageDetail(p: Package) {
@@ -251,21 +256,15 @@ export function createWorkspaceView(
       t.id_sucursal_origen === branch ||
       t.id_sucursal_destino === branch,
   );
-  function transferTable(
-    rows: Transfer[],
-    mode: "none" | "edit" | "dispatch" = "none",
-  ) {
+  function transferTable(rows: Transfer[], mode: "none" | "receive" = "none") {
     return (
       <TransferTable
         rows={rows}
         mode={mode}
         admin={admin}
         storage={storage}
-        data={data}
         branchName={branchName}
-        transfer={transfer}
         open={open}
-        remove={remove}
       />
     );
   }
@@ -280,6 +279,7 @@ export function createWorkspaceView(
     staffReception,
     reception,
     delivery,
+    deliveryPackages,
     navigate,
     packageDetail,
     packageTable,

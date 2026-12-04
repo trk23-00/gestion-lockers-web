@@ -54,12 +54,12 @@ const sections: Record<string, DashboardSection> = {
   traslados: {
     id: "traslados",
     submenu: true,
-    label: "Traslados",
+    label: "Control de envios",
     icon: "imgSvg3.svg",
     group: "OPERACIÓN",
-    tabs: ["Crear traslado", "Despacho", "Historial", "Editar", "Despachar"],
+    tabs: ["Pendientes", "En curso", "Finalizados", "Historial"],
     description:
-      "Prepara, despacha y confirma cada paquete en su sucursal de destino.",
+      "Despacha paquetes pendientes y confirma su llegada a la sucursal de destino.",
   },
   pagos: {
     id: "pagos",

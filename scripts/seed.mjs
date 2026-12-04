@@ -62,6 +62,7 @@ try {
             id_cargo: job.id_cargo,
             id_sucursal: branch.id_sucursal,
             usuario: correo,
+            imagen: "https://res.cloudinary.com/nwplvlm9/image/upload/v1795532976/yalita/1/bd388079-7d06-48e8-8cbb-dfe16b7b80dd.jpg",
             password_hash: hash,
           },
         });

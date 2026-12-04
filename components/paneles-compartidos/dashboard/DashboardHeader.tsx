@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { useState } from "react";
 import type { DashboardData } from "../sgap-types";
 import type { PanelRole } from "@/lib/paneles";
 import styles from "../UserDashboard.module.css";
@@ -19,6 +21,9 @@ export default function DashboardHeader({
   onOpenMenu,
   navigate,
 }: Props) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const image = role === "cliente" ? null : user?.imagen;
+  const showImage = image && image !== failedImage;
   const name = user ? `${user.nombre} ${user.apellido}` : "Cargando…";
   return (
     <header className={styles.topbar}>
@@ -46,8 +51,26 @@ export default function DashboardHeader({
             Avisos
           </button>
         )}
-        <button className={styles.profile} onClick={() => navigate("cuenta")}>
-          <span className={styles.avatar}>{user?.nombre.charAt(0) || "…"}</span>
+        <button
+          className={styles.profile}
+          aria-label={showImage ? "Mi cuenta · " + name : undefined}
+          onClick={() => navigate("cuenta")}
+        >
+          <span className={styles.avatar}>
+            {showImage ? (
+              <Image
+                className={styles.avatarImage}
+                src={image}
+                width={36}
+                height={36}
+                alt=""
+                unoptimized
+                onError={() => setFailedImage(image)}
+              />
+            ) : (
+              user?.nombre.charAt(0) || "…"
+            )}
+          </span>
           <span>
             <strong>{name}</strong>
             <small>{user?.rol || "Comprobando sesión"}</small>

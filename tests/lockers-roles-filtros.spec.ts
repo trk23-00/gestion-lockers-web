@@ -69,6 +69,8 @@ test("superadministrador, lockers sin borrado y filtros por módulo", async ({
       password: "LockersDemo2026!",
       nivel: 1,
       id_sucursal: central,
+      imagen:
+        "https://res.cloudinary.com/nwplvlm9/image/upload/v1795532976/yalita/1/bd388079-7d06-48e8-8cbb-dfe16b7b80dd.jpg",
     };
     const creation = await root.post("/api/auth/register-empleado", {
       data: person,

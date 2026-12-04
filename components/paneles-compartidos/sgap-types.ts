@@ -45,14 +45,22 @@ export type Detail = {
   nombre_destinatario: string | null;
   ci_destinatario: string | null;
   telefono_destinatario: string | null;
-  documento: { id_cliente: string | null; fecha: string };
+  documento: {
+    id_cliente: string | null;
+    fecha: string;
+    id_sucursal: string;
+    id_sucursal_destino: string | null;
+  };
 };
 export type Package = {
   id_paquete: string;
   codigo: string;
   descripcion: string;
   tamanio: number;
-  peso_kg: string | null;
+  dimension_x_cm: string;
+  dimension_y_cm: string;
+  dimension_z_cm: string;
+  locker_reservado: { codigo: string } | null;
   fecha_ingreso: string;
   fecha_limite: string;
   fecha_entrega: string | null;
@@ -82,6 +90,7 @@ export type Locker = {
   habilitado: boolean;
   sucursal: Branch;
   paquete: { id_paquete: string; codigo: string } | null;
+  reserva: { id_paquete: string } | null;
 };
 export type Transfer = {
   id_traslado: string;
@@ -142,6 +151,7 @@ export type Document = {
   tipo: string;
   fecha: string;
   id_sucursal: string;
+  id_sucursal_destino: string | null;
   observaciones: string | null;
   cliente: Client | null;
   detalle_documento: {
@@ -173,7 +183,14 @@ export type Balance = {
   cantidad_cobros: number;
   cantidad_devoluciones: number;
 };
+export type DimensionLocker = {
+  tamanio: number;
+  x_cm: string;
+  y_cm: string;
+  z_cm: string;
+};
 export type DashboardData = {
+  dimensiones: DimensionLocker[];
   auditorias: OperationAudit[];
   usuario: {
     id: number;
@@ -186,6 +203,8 @@ export type DashboardData = {
     nivel: number;
     rol: string;
     id_sucursal?: string;
+    id_sucursal_operativa: string | null;
+    imagen: string | null;
   };
   paquetes: Package[];
   lockers: Locker[];
@@ -225,6 +244,10 @@ export const statusName = (s: string) =>
     recibido: "Por ubicar",
     almacenado: "Almacenado",
     en_traslado: "En traslado",
+    pendiente_traslado: "Pendiente de traslado",
+    pendiente: "Pendiente",
+    en_curso: "En curso",
+    finalizado: "Finalizado",
     entregado: "Entregado",
     preparado: "Preparado",
     recibido_traslado: "Recibido",

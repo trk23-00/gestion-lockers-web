@@ -19,6 +19,7 @@ export default function VistaRecepcion({
     packages,
     open,
     reception,
+    branchName,
   } = workspace;
 
   if (tab === "Documentos registrados") {
@@ -37,6 +38,8 @@ export default function VistaRecepcion({
             },
             { title: "Tipo", value: (d) => d.tipo },
             { title: "Fecha", value: (d) => date(d.fecha) },
+            { title: "Origen", value: (d) => branchName(d.id_sucursal) },
+            { title: "Destino", value: (d) => d.id_sucursal_destino ? branchName(d.id_sucursal_destino) : "—" },
             {
               title: "Cliente",
               value: (d) => d.cliente?.persona.nombre || "Entrega",
@@ -59,9 +62,7 @@ export default function VistaRecepcion({
     return (
       <>
         <div className={styles.sectionNotice}>
-          Solo se pueden corregir la descripción y el peso de los paquetes
-          recibidos o almacenados. La recepción y su documento se conservan; no
-          se permite eliminar registros.
+          Puede corregir la descripción de los paquetes recibidos o almacenados.
         </div>
         <Card title="Recepciones que pueden corregirse">
           {packageTable(
@@ -77,20 +78,14 @@ export default function VistaRecepcion({
                     "paquetes",
                     [
                       text("descripcion", "Descripción", true, "textarea"),
-                      {
-                        ...text("peso_kg", "Peso en kg", false, "number"),
-                        min: "0.001",
-                        step: "0.001",
-                      },
                     ],
                     {
                       id: p.id_paquete,
                       descripcion: p.descripcion,
-                      peso_kg: p.peso_kg || "",
                     },
                     "PATCH",
                     {
-                      help: "La corrección está limitada a la descripción y al peso. No cambia el código, la fecha, la sucursal, el destinatario ni el documento original.",
+                      help: "La corrección actualiza la descripción del paquete.",
                     },
                   )
                 }
@@ -107,7 +102,7 @@ export default function VistaRecepcion({
       <>
         <div className={styles.sectionNotice}>
           Un documento puede contener varios paquetes con diferentes
-          destinatarios y lockers.
+          destinatarios y lockers. Comparten la misma sucursal de origen y de destino.
         </div>
         <Card
           title="Paquetes recibidos"
@@ -119,7 +114,7 @@ export default function VistaRecepcion({
         >
           {packageTable(
             packages.filter((p) =>
-              ["recibido", "almacenado"].includes(p.estado),
+              ["recibido", "almacenado", "pendiente_traslado"].includes(p.estado),
             ),
           )}
         </Card>

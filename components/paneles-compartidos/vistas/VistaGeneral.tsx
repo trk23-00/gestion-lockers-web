@@ -26,7 +26,7 @@ export default function VistaGeneral({
 
   const active = packages.filter((p) => p.estado !== "entregado"),
     unlocated = active.filter(
-      (p) => !p.id_locker && p.estado !== "en_traslado",
+      (p) => p.estado === "recibido",
     );
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/La_Paz",
@@ -70,12 +70,12 @@ export default function VistaGeneral({
         ["Entregas de hoy", deliveredToday, "Operaciones registradas"],
         [
           "Lockers disponibles",
-          lockers.filter((l) => l.habilitado && !l.paquete).length,
+          lockers.filter((l) => l.habilitado && !l.paquete && !l.reserva).length,
           "Consulta por tamaño",
         ],
         [
           "Traslados en curso",
-          scopedTransfers.filter((t) => t.estado === "en_traslado").length,
+          scopedTransfers.filter((t) => t.estado === "en_curso").length,
           "Consulta su avance",
         ],
       ];
@@ -173,7 +173,7 @@ export default function VistaGeneral({
             >
               <strong>
                 {
-                  scopedTransfers.filter((t) => t.estado === "en_traslado")
+                  scopedTransfers.filter((t) => t.estado === "en_curso")
                     .length
                 }{" "}
                 traslados en camino

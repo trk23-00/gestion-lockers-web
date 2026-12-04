@@ -1,5 +1,4 @@
 import type { ChangeEvent, ReactNode } from "react";
-import { esAdministrador } from "@/lib/roles";
 import type { DashboardData } from "../sgap-types";
 import { tabLabel, type DashboardSection } from "../sgap-navigation";
 import type { PanelRole } from "@/lib/paneles";
@@ -13,9 +12,12 @@ type Props = {
   section: string;
   tab: string;
   branch: string;
+  selectsActiveBranch: boolean;
+  needsActiveBranch: boolean;
   notice: string;
   error: string;
   loading: boolean;
+  switchingBranch: boolean;
   onBranchChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   onRefresh: () => void;
   navigate: (id: string, tab?: string) => void;
@@ -30,14 +32,22 @@ export default function DashboardContent({
   section,
   tab,
   branch,
+  selectsActiveBranch,
+  needsActiveBranch,
   notice,
   error,
   loading,
   onBranchChange,
+  switchingBranch,
   onRefresh,
   navigate,
   children,
 }: Props) {
+  const displayedBranch =
+    branch || (role === "administrador" ? "" : data?.usuario.id_sucursal);
+  const branchName = data?.sucursales.find(
+    (b) => b.id_sucursal === displayedBranch,
+  )?.nombre;
   return (
     <main className={styles.content} id="workspace" tabIndex={-1}>
       <div className={styles.pageHeading}>
@@ -51,32 +61,31 @@ export default function DashboardContent({
           </p>
         </div>
         <div className={styles.branchFilter}>
-          {data && esAdministrador(data.usuario.nivel) && (
+          {data && selectsActiveBranch && (
             <>
-              <label className={styles.srOnly} htmlFor="branch-filter">
-                Filtrar sucursal
-              </label>
+              <label htmlFor="branch-filter">Sucursal activa</label>
               <select
                 id="branch-filter"
                 value={branch}
                 onChange={onBranchChange}
+                disabled={switchingBranch}
               >
-                <option value="">Todas las sucursales</option>
-                {data.sucursales.map((b) => (
-                  <option value={b.id_sucursal} key={b.id_sucursal}>
-                    {b.nombre}
-                  </option>
-                ))}
+                <option value="" disabled>
+                  Seleccionar sucursal
+                </option>
+                {data.sucursales
+                  .filter((b) => b.activa)
+                  .map((b) => (
+                    <option value={b.id_sucursal} key={b.id_sucursal}>
+                      {b.nombre}
+                    </option>
+                  ))}
               </select>
             </>
           )}
           <small>
-            {data?.usuario.id_sucursal
-              ? data.sucursales.find(
-                  (b) => b.id_sucursal === data.usuario.id_sucursal,
-                )?.nombre
-              : "Información actualizada"}{" "}
-            · {new Date().toLocaleDateString("es-BO")}
+            {branchName || "Información actualizada"} ·{" "}
+            {new Date().toLocaleDateString("es-BO")}
           </small>
         </div>
       </div>
@@ -99,6 +108,19 @@ export default function DashboardContent({
           ))}
         </div>
       ) : null}
+      {needsActiveBranch && (
+        <div className={styles.sectionNotice}>
+          Seleccione una sucursal activa en el Panel general para registrar
+          operaciones.{" "}
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() => navigate("general")}
+          >
+            Ir al Panel general
+          </button>
+        </div>
+      )}
       {notice && (
         <p role="status" className={styles.notice}>
           {notice}
@@ -109,7 +131,7 @@ export default function DashboardContent({
           {error} <button onClick={onRefresh}>Actualizar</button>
         </div>
       )}
-      {loading ? (
+      {loading || switchingBranch ? (
         <div className={styles.loading} role="status">
           Cargando tu espacio de trabajo…
         </div>

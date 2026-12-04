@@ -84,3 +84,12 @@ export function validarUsuario(datos: DatosUsuario, requiereTelefono: boolean) {
 
   return validarPassword(datos.password);
 }
+
+export function imagenCloudinaryValida(valor: unknown): valor is string {
+  return (
+    typeof valor === "string" &&
+    /^https:\/\/res[.]cloudinary[.]com\/[A-Za-z0-9_-]+\/image\/upload\/[^\s]+$/.test(
+      valor,
+    )
+  );
+}

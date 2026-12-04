@@ -72,9 +72,24 @@ export default function DetailDialog({
               ["Locker", detail.locker?.codigo || "Sin asignar"],
               ["Tamaño", sizeName(detail.tamanio)],
               [
-                "Peso",
-                detail.peso_kg ? `${detail.peso_kg} kg` : "Sin registrar",
+                "Dimensiones",
+                [
+                  detail.dimension_x_cm,
+                  detail.dimension_y_cm,
+                  detail.dimension_z_cm,
+                ].join(" × ") + " cm",
               ],
+              [
+                "Destino",
+                data.sucursales.find(
+                  (b) =>
+                    b.id_sucursal ===
+                    detail.detalle_documento.find(
+                      (d) => d.tipo_documento === "recepcion",
+                    )?.documento.id_sucursal_destino,
+                )?.nombre || "—",
+              ],
+              ["Locker reservado", detail.locker_reservado?.codigo || "—"],
               ["Ingreso", date(detail.fecha_ingreso)],
               ["Fecha límite", date(detail.fecha_limite)],
               ["Entrega", date(detail.fecha_entrega)],
@@ -177,7 +192,9 @@ export default function DetailDialog({
               <dd>{date(detail.fecha)}</dd>
             </div>
             <div>
-              <dt>Sucursal</dt>
+              <dt>
+                {detail.tipo === "recepcion" ? "Origen" : "Sucursal de entrega"}
+              </dt>
               <dd>
                 {
                   data.sucursales.find(
@@ -186,6 +203,18 @@ export default function DetailDialog({
                 }
               </dd>
             </div>
+            {detail.id_sucursal_destino && (
+              <div>
+                <dt>Destino</dt>
+                <dd>
+                  {
+                    data.sucursales.find(
+                      (b) => b.id_sucursal === detail.id_sucursal_destino,
+                    )?.nombre
+                  }
+                </dd>
+              </div>
+            )}
             <div>
               <dt>Cliente</dt>
               <dd>{detail.cliente?.persona.nombre || "Entrega"}</dd>

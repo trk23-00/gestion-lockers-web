@@ -5,9 +5,13 @@ import type { DashboardData } from "../sgap-types";
 import { navigation, tabLabel } from "../sgap-navigation";
 
 const legacyTransferViews: Record<string, string> = {
-  Preparación: "Crear traslado",
-  Despachos: "Despachar",
-  Recepciones: "Editar",
+  Preparación: "Pendientes",
+  Despachos: "Pendientes",
+  Recepciones: "En curso",
+  "Crear traslado": "Pendientes",
+  Despacho: "En curso",
+  Despachar: "Pendientes",
+  Editar: "En curso",
 };
 const legacyStorageViews: Record<string, string> = {
   Ocupación: "Nuevo locker",
@@ -30,7 +34,14 @@ export function useDashboard(role: PanelRole) {
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState("general");
   const [tab, setTab] = useState("");
-  const [branch, setBranch] = useState("");
+  const [switchingBranch, setSwitchingBranch] = useState(false);
+  const activeBranch =
+    role === "administrador" ? data?.usuario.id_sucursal_operativa || "" : "";
+  const operationalSection = ["recepcion", "entregas", "pagos"].includes(
+    section,
+  );
+  const selectsActiveBranch = role === "administrador" && section === "general";
+  const branch = selectsActiveBranch || operationalSection ? activeBranch : "";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
@@ -160,6 +171,20 @@ export function useDashboard(role: PanelRole) {
       );
     }
   }
+  async function setBranch(value: string) {
+    if (!selectsActiveBranch || !value) return;
+    setSwitchingBranch(true);
+    try {
+      await mutate("sucursal_operativa", "PATCH", { id_sucursal: value });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudo cambiar de sucursal.",
+      );
+    } finally {
+      setSwitchingBranch(false);
+    }
+  }
+
   async function logout() {
     const res = await fetch("/api/auth/logout", { method: "POST" });
     if (res.ok) {
@@ -189,6 +214,10 @@ export function useDashboard(role: PanelRole) {
     tab,
     branch,
     setBranch,
+    selectsActiveBranch,
+    needsActiveBranch:
+      role === "administrador" && operationalSection && !activeBranch,
+    switchingBranch,
     mobileOpen,
     setMobileOpen,
     expanded,

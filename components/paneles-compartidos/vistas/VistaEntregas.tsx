@@ -78,7 +78,7 @@ export default function VistaEntregas({
     tab,
     delivery,
     packageTable,
-    packages,
+    deliveryPackages,
     payment,
     data,
     branch,
@@ -187,17 +187,14 @@ export default function VistaEntregas({
           </button>
         }
       >
-        {packageTable(
-          packages.filter((p) => ["recibido", "almacenado"].includes(p.estado)),
-          (p) => (
-            <button
-              className={styles.textButton}
-              onClick={() => (debt(p) > 0 ? payment(p) : delivery(p))}
-            >
-              {debt(p) > 0 ? "Cobrar para entregar" : "Entregar"}
-            </button>
-          ),
-        )}
+        {packageTable(deliveryPackages, (p) => (
+          <button
+            className={styles.textButton}
+            onClick={() => (debt(p) > 0 ? payment(p) : delivery(p))}
+          >
+            {debt(p) > 0 ? "Cobrar para entregar" : "Entregar"}
+          </button>
+        ))}
       </Card>
     </>
   );

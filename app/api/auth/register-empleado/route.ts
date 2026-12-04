@@ -1,3 +1,4 @@
+import { ErrorImagenEmpleado } from "@/lib/cloudinary-empleados";
 import { Prisma } from "@prisma/client";
 import { respuestaErrorPrisma } from "@/lib/errores-db";
 import { respuestaError } from "@/lib/api";
@@ -18,7 +19,21 @@ export async function POST(req: Request) {
       return respuestaError("No tiene permisos para registrar empleados", 403);
     }
 
-    const body = await req.json();
+    const origin = req.headers.get("origin");
+    if (origin && new URL(origin).host !== req.headers.get("host"))
+      return respuestaError("Origen no permitido", 403);
+
+    const contentType = req.headers.get("content-type") || "";
+    let body;
+    if (contentType.startsWith("multipart/form-data")) {
+      try {
+        body = Object.fromEntries(await req.formData());
+      } catch {
+        return respuestaError("Formulario de imagen inválido", 400);
+      }
+    } else {
+      body = await req.json();
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return respuestaError("Formulario inválido", 400);
     }
@@ -45,8 +60,11 @@ export async function POST(req: Request) {
       leerDatosUsuario(body),
       nivel,
       String(body.id_sucursal || ""),
+      body.imagen,
     );
   } catch (error) {
+    if (error instanceof ErrorImagenEmpleado)
+      return respuestaError(error.message, error.status);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       return respuestaErrorPrisma(error, false);
     }

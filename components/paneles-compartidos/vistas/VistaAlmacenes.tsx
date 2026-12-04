@@ -18,6 +18,7 @@ export default function VistaAlmacenes({
     packageTable,
     packages,
     storage,
+    admin,
     lockers,
     open,
     data,
@@ -25,6 +26,8 @@ export default function VistaAlmacenes({
     branchOptions,
     branchId,
   } = workspace;
+  const canManage = (branch: string | null) =>
+    storage && (admin || branch === data.usuario.id_sucursal);
   const lockerListing = useListFilters(lockers, [
     { title: "Locker", value: (l) => l.codigo },
     { title: "Sucursal", value: (l) => l.sucursal.nombre },
@@ -32,7 +35,13 @@ export default function VistaAlmacenes({
     {
       title: "Estado",
       value: (l) =>
-        !l.habilitado ? "Deshabilitado" : l.paquete ? "Ocupado" : "Disponible",
+        !l.habilitado
+          ? "Deshabilitado"
+          : l.paquete
+            ? "Ocupado"
+            : l.reserva
+              ? "Reservado"
+              : "Disponible",
     },
   ]);
   function locate(p: Package) {
@@ -48,6 +57,7 @@ export default function VistaAlmacenes({
               (l) =>
                 l.id_sucursal === p.id_sucursal_actual &&
                 l.habilitado &&
+                !l.reserva &&
                 (!l.paquete || l.paquete.id_paquete === p.id_paquete) &&
                 l.tamanio >= p.tamanio,
             )
@@ -83,7 +93,15 @@ export default function VistaAlmacenes({
             tamanio: String(l.tamanio),
             habilitado: l.habilitado,
           }
-        : { id_sucursal: branchId, tamanio: "1", habilitado: true },
+        : {
+            id_sucursal: admin
+              ? (branchOptions.find(
+                  (b) => b.label === lockerListing.selected.Sucursal,
+                )?.value ?? branchId)
+              : data.usuario.id_sucursal,
+            tamanio: "1",
+            habilitado: true,
+          },
       l ? "PATCH" : "POST",
     );
   }
@@ -93,11 +111,15 @@ export default function VistaAlmacenes({
         {packageTable(
           packages.filter((p) => ["recibido", "almacenado"].includes(p.estado)),
           storage
-            ? (p) => (
-                <button className={styles.textButton} onClick={() => locate(p)}>
-                  {p.id_locker ? "Reubicar" : "Asignar locker"}
-                </button>
-              )
+            ? (p) =>
+                canManage(p.id_sucursal_actual) && (
+                  <button
+                    className={styles.textButton}
+                    onClick={() => locate(p)}
+                  >
+                    {p.id_locker ? "Reubicar" : "Asignar locker"}
+                  </button>
+                )
             : undefined,
         )}
       </Card>
@@ -109,11 +131,18 @@ export default function VistaAlmacenes({
           <span>
             <i className={styles.freeDot} />
             Disponible:{" "}
-            {lockers.filter((l) => l.habilitado && !l.paquete).length}
+            {
+              lockers.filter((l) => l.habilitado && !l.reserva && !l.paquete)
+                .length
+            }
           </span>
           <span>
             <i className={styles.occupiedDot} />
             Ocupado: {lockers.filter((l) => l.paquete).length}
+          </span>
+          <span>
+            <i className={styles.reservedDot} />
+            Reservado: {lockers.filter((l) => l.reserva).length}
           </span>
           <span>
             <i className={styles.disabledDot} />
@@ -152,21 +181,30 @@ export default function VistaAlmacenes({
                       ? "Deshabilitado"
                       : l.paquete
                         ? "Ocupado"
-                        : "Disponible",
+                        : l.reserva
+                          ? "Reservado"
+                          : "Disponible",
                 },
               ]}
               actions={(l) => (
                 <>
                   <button
                     className={styles.textButton}
-                    disabled={!!l.paquete}
+                    disabled={
+                      Boolean(l.paquete || l.reserva) ||
+                      !canManage(l.id_sucursal)
+                    }
                     onClick={() => lockerForm(l)}
                   >
                     Editar
                   </button>
                   <button
                     className={styles.textButton}
-                    disabled={!!l.paquete || !l.habilitado}
+                    disabled={
+                      Boolean(l.paquete || l.reserva) ||
+                      !l.habilitado ||
+                      !canManage(l.id_sucursal)
+                    }
                     onClick={() =>
                       open(
                         "Deshabilitar locker",
@@ -206,13 +244,16 @@ export default function VistaAlmacenes({
                 {lockerListing.filtered.map((l) => (
                   <button
                     key={l.id_locker}
-                    className={`${styles.locker} ${!l.habilitado ? styles.disabledLocker : l.paquete ? styles.occupiedLocker : styles.freeLocker}`}
+                    className={`${styles.locker} ${!l.habilitado ? styles.disabledLocker : l.paquete ? styles.occupiedLocker : l.reserva ? styles.reservedLocker : styles.freeLocker}`}
                     onClick={() => {
                       const p = data.paquetes.find(
-                        (p) => p.id_paquete === l.paquete?.id_paquete,
+                        (p) =>
+                          p.id_paquete ===
+                          (l.paquete?.id_paquete || l.reserva?.id_paquete),
                       );
                       if (p) packageDetail(p);
-                      else if (storage) lockerForm(l);
+                      else if (canManage(l.id_sucursal) && !l.reserva)
+                        lockerForm(l);
                     }}
                   >
                     <span>{l.sucursal.nombre}</span>
@@ -221,7 +262,9 @@ export default function VistaAlmacenes({
                     <b>
                       {!l.habilitado
                         ? "Deshabilitado"
-                        : l.paquete?.codigo || "Disponible"}
+                        : l.reserva
+                          ? "Reservado"
+                          : l.paquete?.codigo || "Disponible"}
                     </b>
                   </button>
                 ))}

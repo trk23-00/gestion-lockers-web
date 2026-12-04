@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { obtenerUsuarioSesion } from "@/lib/sesion";
+import { guardarSucursalOperativa, obtenerUsuarioSesion } from "@/lib/sesion";
 import {
   esAdministrador,
   nivelOperativo,
   NIVEL_SUPERADMINISTRADOR,
 } from "@/lib/roles";
+
+import { imagenCloudinaryValida } from "@/lib/validaciones";
 
 type Sesion = NonNullable<Awaited<ReturnType<typeof obtenerUsuarioSesion>>>;
 type Body = Record<string, unknown>;
@@ -91,8 +93,20 @@ function sucursal(s: Sesion, value: unknown) {
   );
   return branch;
 }
+function sucursalOperativa(s: Sesion, value: unknown) {
+  const operativa = esAdministrador(s.rol.nivel)
+    ? s.sucursalOperativa
+    : s.persona.empleado?.id_sucursal;
+  exigir(operativa, "Seleccione una sucursal activa antes de operar.");
+  exigir(
+    !value || id(value) === operativa,
+    "La operación pertenece a otra sucursal.",
+    403,
+  );
+  return operativa;
+}
 function filtroPaquete(s: Sesion): Prisma.paqueteWhereInput {
-  if (esAdministrador(s.rol.nivel)) return {};
+  if (esAdministrador(s.rol.nivel) || s.rol.nivel === 3) return {};
   if (s.rol.nivel === 4)
     return {
       OR: [
@@ -141,13 +155,17 @@ export async function consultarDatos(s: Sesion) {
     client = s.rol.nivel === 4,
     branch = s.persona.empleado?.id_sucursal;
   const pkgWhere = filtroPaquete(s);
-  const transferWhere: Prisma.trasladoWhereInput = admin
-    ? {}
-    : client
-      ? { detalle_traslado: { some: { paquete: pkgWhere } } }
-      : {
-          OR: [{ id_sucursal_origen: branch }, { id_sucursal_destino: branch }],
-        };
+  const transferWhere: Prisma.trasladoWhereInput =
+    admin || s.rol.nivel === 3
+      ? {}
+      : client
+        ? { detalle_traslado: { some: { paquete: pkgWhere } } }
+        : {
+            OR: [
+              { id_sucursal_origen: branch },
+              { id_sucursal_destino: branch },
+            ],
+          };
   const [
     paquetes,
     lockers,
@@ -163,6 +181,7 @@ export async function consultarDatos(s: Sesion) {
     mensuales,
     avisos,
     auditorias,
+    dimensiones,
   ] = await Promise.all([
     prisma.paquete.findMany({
       where: pkgWhere,
@@ -170,6 +189,7 @@ export async function consultarDatos(s: Sesion) {
       include: {
         sucursal: true,
         locker: true,
+        locker_reservado: { select: { codigo: true } },
         detalle_documento: {
           include: {
             documento: {
@@ -178,6 +198,8 @@ export async function consultarDatos(s: Sesion) {
                 tipo: true,
                 fecha: true,
                 id_cliente: true,
+                id_sucursal: true,
+                id_sucursal_destino: true,
               },
             },
           },
@@ -194,10 +216,19 @@ export async function consultarDatos(s: Sesion) {
     client
       ? []
       : prisma.locker.findMany({
-          where: admin ? {} : { id_sucursal: branch },
+          where:
+            admin || s.rol.nivel === 3
+              ? {}
+              : {
+                  OR: [
+                    { id_sucursal: branch },
+                    { habilitado: true, paquete: null, reserva: null },
+                  ],
+                },
           orderBy: { codigo: "asc" },
           include: {
             paquete: { select: { id_paquete: true, codigo: true } },
+            reserva: { select: { id_paquete: true } },
             sucursal: true,
           },
         }),
@@ -237,7 +268,17 @@ export async function consultarDatos(s: Sesion) {
         })
       : [],
     prisma.traslado.findMany({
-      where: transferWhere,
+      where: {
+        AND: [
+          transferWhere,
+          {
+            OR: [
+              { estado: { not: "pendiente" } },
+              { detalle_traslado: { some: {} } },
+            ],
+          },
+        ],
+      },
       orderBy: { creado_en: "desc" },
       include: {
         detalle_traslado: {
@@ -318,6 +359,7 @@ export async function consultarDatos(s: Sesion) {
           },
         })
       : [],
+    prisma.dimension_locker.findMany({ orderBy: { tamanio: "asc" } }),
   ]);
   return {
     usuario: {
@@ -331,6 +373,8 @@ export async function consultarDatos(s: Sesion) {
       rol: s.rol.nombre_rol,
       id_persona: s.id_persona,
       id_sucursal: branch,
+      id_sucursal_operativa: s.sucursalOperativa,
+      imagen: client ? null : s.persona.empleado?.imagen ?? null,
     },
     paquetes,
     lockers,
@@ -346,6 +390,7 @@ export async function consultarDatos(s: Sesion) {
     mensuales,
     avisos,
     auditorias,
+    dimensiones,
   };
 }
 
@@ -366,7 +411,8 @@ export async function modificar(
     entregas: ["POST"],
     correcciones_entrega: ["PATCH"],
     correcciones_pago: ["PATCH"],
-    traslados: ["POST", "PATCH", "DELETE"],
+    traslados: ["POST", "PATCH"],
+    sucursal_operativa: ["PATCH"],
     cobros: ["POST"],
     devoluciones: ["POST"],
     tarifas: ["PATCH"],
@@ -382,6 +428,14 @@ export async function modificar(
   return prisma.$transaction(
     async (tx) => {
       const nivel = nivelOperativo(s.rol.nivel);
+      if (recurso === "sucursal_operativa") {
+        permitir(s, 1);
+        exigir(method === "PATCH", "Método inválido.", 405);
+        const branch = opcional(b.id_sucursal);
+        if (branch) await branchActiva(tx, branch);
+        await guardarSucursalOperativa(s.id, branch);
+        return { id_sucursal: branch };
+      }
       if (recurso === "correcciones_entrega") {
         permitir(s, 1, 2);
         camposCorreccion(b, [
@@ -406,7 +460,11 @@ export async function modificar(
           where: { id_detalle: initial.id_detalle },
           include: { documento: true, paquete: true },
         });
-        sucursal(s, String(before.documento.id_sucursal));
+        const branch = sucursalOperativa(
+          s,
+          String(before.documento.id_sucursal),
+        );
+        await branchActiva(tx, branch);
         exigir(!before.anulado_en, "Esta entrega ya fue anulada.", 409);
         exigir(
           before.paquete.estado === "entregado",
@@ -470,7 +528,8 @@ export async function modificar(
         });
         exigir(initial?.tipo === "entrada", "Cobro inexistente.", 404);
         await paqueteVisible(tx, s, String(initial.id_paquete));
-        sucursal(s, String(initial.id_sucursal));
+        const branch = sucursalOperativa(s, String(initial.id_sucursal));
+        await branchActiva(tx, branch);
         await tx.$queryRaw`SELECT id_paquete FROM paquete WHERE id_paquete=${initial.id_paquete} FOR UPDATE`;
         const before = await tx.movimiento.findMany({
           where: { id_operacion: initial.id_operacion, tipo: "entrada" },
@@ -725,6 +784,11 @@ export async function modificar(
         );
         exigir(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo), "Correo inválido.");
         if (method === "POST") {
+          const imagen = b.imagen;
+          exigir(
+            imagenCloudinaryValida(imagen),
+            "Indique una imagen válida de Cloudinary.",
+          );
           const password = texto(b.password, 200, true);
           exigir(
             password.length >= 8,
@@ -737,6 +801,7 @@ export async function modificar(
           await tx.empleado.create({
             data: {
               id_empleado: p.id_persona,
+              imagen,
               id_sucursal: branch,
               id_cargo: job.id_cargo,
               usuario: correo,
@@ -827,12 +892,12 @@ export async function modificar(
           exigir(method === "PATCH", "Método inválido.", 405);
           const locker = await tx.locker.findUnique({
             where: { id_locker: id(b.id) },
-            include: { paquete: true },
+            include: { paquete: true, reserva: true },
           });
           exigir(locker, "Locker inexistente.", 404);
           sucursal(s, String(locker.id_sucursal));
           exigir(
-            !locker.paquete,
+            !locker.paquete && !locker.reserva,
             "Reubique el paquete antes de deshabilitar este locker.",
             409,
           );
@@ -856,12 +921,12 @@ export async function modificar(
           });
         const l = await tx.locker.findUnique({
           where: { id_locker: id(b.id) },
-          include: { paquete: true },
+          include: { paquete: true, reserva: true },
         });
         exigir(l, "Locker inexistente.", 404);
         sucursal(s, String(l.id_sucursal));
         exigir(
-          !l.paquete,
+          !l.paquete && !l.reserva,
           "Libere o reubique el paquete antes de modificar este locker.",
         );
         return tx.locker.update({
@@ -877,12 +942,28 @@ export async function modificar(
       if (recurso === "recepciones") {
         permitir(s, 1, 2);
         exigir(method === "POST", "Método inválido.", 405);
-        const branch = sucursal(s, b.id_sucursal);
+        const branch = sucursalOperativa(s, b.id_sucursal);
+        const destino = id(b.id_sucursal_destino);
+        await branchActiva(tx, destino);
         await branchActiva(tx, branch);
-        const c = await tx.cliente.findUnique({
-          where: { id_cliente: id(b.id_cliente) },
-          include: { persona: true },
-        });
+        const c =
+          b.cliente_nuevo === true
+            ? await tx.cliente.create({
+                data: {
+                  persona: {
+                    create: {
+                      nombre: texto(b.cliente_nombre, 150, true),
+                      ci: texto(b.cliente_ci, 30, true),
+                      telefono: texto(b.cliente_telefono, 30) || null,
+                    },
+                  },
+                },
+                include: { persona: true },
+              })
+            : await tx.cliente.findUnique({
+                where: { id_cliente: id(b.id_cliente) },
+                include: { persona: true },
+              });
         exigir(c?.persona.activo, "Seleccione un cliente activo.");
         exigir(
           Array.isArray(b.paquetes) &&
@@ -899,12 +980,28 @@ export async function modificar(
             tipo: "recepcion",
             fecha,
             id_sucursal: branch,
+            id_sucursal_destino: destino,
             id_empleado: s.id_persona,
             id_cliente: c.id_cliente,
             observaciones: texto(b.observaciones, 2000) || null,
           },
         });
+        const pendiente =
+          branch === destino
+            ? null
+            : await tx.traslado.create({
+                data: {
+                  id_sucursal_origen: branch,
+                  id_sucursal_destino: destino,
+                  id_empleado: s.id_persona,
+                },
+              });
+        const porAsignar: { id: bigint; size: number }[] = [];
         for (const raw of b.paquetes) {
+          exigir(
+            raw && typeof raw === "object" && !Array.isArray(raw),
+            "Revise los datos del paquete.",
+          );
           const row = raw as Body;
           const recipientId = opcional(row.id_destinatario);
           const recipient = recipientId
@@ -917,20 +1014,25 @@ export async function modificar(
             !recipientId || recipient?.persona.activo,
             "Destinatario inválido.",
           );
-          const size = numero(row.tamanio, 1, 3);
-          exigir(Number.isInteger(size), "Tamaño inválido.");
+          const x = numero(row.dimension_x_cm, 0.01, 9999.99);
+          const y = numero(row.dimension_y_cm, 0.01, 9999.99);
+          const z = numero(row.dimension_z_cm, 0.01, 9999.99);
+          exigir(
+            [x, y, z].every(
+              (n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7,
+            ),
+            "Use hasta dos decimales para las dimensiones.",
+          );
+          const [{ size }] = await tx.$queryRaw<
+            { size: number | null }[]
+          >`SELECT categoria_paquete(${x}::numeric,${y}::numeric,${z}::numeric) AS size`;
+          exigir(size, "El paquete supera las dimensiones del locker grande.");
           const lockerId = opcional(row.id_locker);
-          if (lockerId)
-            exigir(
-              await tx.locker.findFirst({
-                where: {
-                  id_locker: lockerId,
-                  id_sucursal: branch,
-                  habilitado: true,
-                },
-              }),
-              "Locker no disponible en esta sucursal.",
-            );
+          const reserva = opcional(row.id_locker_reservado);
+          exigir(
+            pendiente ? !lockerId : !reserva,
+            "Seleccione el locker según la sucursal de destino.",
+          );
           const p = await tx.paquete.create({
             data: {
               codigo:
@@ -938,7 +1040,10 @@ export async function modificar(
                 `PK-${randomUUID().slice(0, 12).toUpperCase()}`,
               descripcion: texto(row.descripcion, 2000, true),
               tamanio: size,
-              peso_kg: row.peso_kg ? numero(row.peso_kg, 0.001, 9999999) : null,
+              dimension_x_cm: x,
+              dimension_y_cm: y,
+              dimension_z_cm: z,
+              estado: pendiente ? "pendiente_traslado" : "recibido",
               fecha_ingreso: fecha,
               fecha_limite: new Date(
                 fecha.getTime() + config.dias_iniciales * 86400000,
@@ -971,6 +1076,32 @@ export async function modificar(
                 null,
             },
           });
+          if (pendiente) {
+            await tx.detalle_traslado.create({
+              data: {
+                id_traslado: pendiente.id_traslado,
+                id_paquete: p.id_paquete,
+              },
+            });
+            if (reserva)
+              await tx.paquete.update({
+                where: { id_paquete: p.id_paquete },
+                data: { id_locker_reservado: reserva },
+              });
+          } else if (!lockerId) {
+            porAsignar.push({ id: p.id_paquete, size });
+          }
+        }
+        // Las asignaciones manuales tienen prioridad sobre la búsqueda automática.
+        for (const paquete of porAsignar) {
+          const [{ locker }] = await tx.$queryRaw<
+            { locker: bigint | null }[]
+          >`SELECT buscar_locker_libre(${branch},${paquete.size}::smallint) AS locker`;
+          if (locker)
+            await tx.paquete.update({
+              where: { id_paquete: paquete.id },
+              data: { id_locker: locker },
+            });
         }
         return { id: doc.id_documento };
       }
@@ -979,6 +1110,8 @@ export async function modificar(
         const visible = await paqueteVisible(tx, s, b.id);
         await tx.$queryRaw`SELECT id_paquete FROM paquete WHERE id_paquete=${visible.id_paquete} FOR UPDATE`;
         const p = await paqueteVisible(tx, s, b.id);
+        if (!esAdministrador(s.rol.nivel))
+          sucursal(s, String(p.id_sucursal_actual));
         exigir(
           ["recibido", "almacenado"].includes(p.estado),
           "El paquete ya fue entregado o está en traslado.",
@@ -1006,14 +1139,14 @@ export async function modificar(
           where: { id_paquete: p.id_paquete },
           data: {
             descripcion: texto(b.descripcion, 2000, true),
-            peso_kg: b.peso_kg ? numero(b.peso_kg, 0.001, 9999999) : null,
           },
         });
       }
       if (recurso === "entregas") {
         permitir(s, 1, 2);
         exigir(method === "POST", "Método inválido.", 405);
-        const branch = sucursal(s, b.id_sucursal);
+        const branch = sucursalOperativa(s, b.id_sucursal);
+        await branchActiva(tx, branch);
         const fecha = await fechaOperacion(tx);
         exigir(
           Array.isArray(b.paquetes) &&
@@ -1052,91 +1185,88 @@ export async function modificar(
       if (recurso === "traslados") {
         permitir(s, 1, 3);
         if (method === "POST") {
-          const origin = sucursal(s, b.id_sucursal_origen),
-            dest = id(b.id_sucursal_destino);
-          await branchActiva(tx, origin);
-          await branchActiva(tx, dest);
-          exigir(origin !== dest, "Seleccione otra sucursal de destino.");
+          const origen = id(b.id_sucursal_origen);
+          const destino = id(b.id_sucursal_destino);
+          exigir(origen !== destino, "Seleccione otra sucursal de destino.");
+          await branchActiva(tx, origen);
+          await branchActiva(tx, destino);
           exigir(
             Array.isArray(b.paquetes) &&
               b.paquetes.length > 0 &&
               b.paquetes.length <= 50,
-            "Seleccione los paquetes del traslado.",
+            "Seleccione entre 1 y 50 paquetes pendientes.",
           );
-          const t = await tx.traslado.create({
+          const ids = [...new Set(b.paquetes.map(id))];
+          await tx.$queryRaw`SELECT id_paquete FROM paquete WHERE id_paquete IN (${Prisma.join(ids)}) ORDER BY id_paquete FOR UPDATE`;
+          const detalles = await tx.detalle_traslado.findMany({
+            where: {
+              id_paquete: { in: ids },
+              paquete: {
+                estado: "pendiente_traslado",
+                id_sucursal_actual: origen,
+              },
+              traslado: {
+                estado: "pendiente",
+                id_sucursal_origen: origen,
+                id_sucursal_destino: destino,
+              },
+            },
+          });
+          exigir(
+            detalles.length === ids.length &&
+              new Set(detalles.map((d) => d.id_paquete)).size === ids.length,
+            "La selección contiene paquetes que ya no están pendientes para esta ruta.",
+            409,
+          );
+          const fecha = await fechaOperacion(tx);
+          const envio = await tx.traslado.create({
             data: {
-              id_sucursal_origen: origin,
-              id_sucursal_destino: dest,
+              id_sucursal_origen: origen,
+              id_sucursal_destino: destino,
               id_empleado: s.id_persona,
+              estado: "en_curso",
+              fecha_salida: fecha,
               observaciones: texto(b.observaciones, 2000) || null,
             },
           });
-          for (const value of b.paquetes) {
-            const p = await paqueteVisible(tx, s, value);
-            exigir(
-              p.id_sucursal_actual === origin,
-              "El paquete no está en origen.",
-            );
-            await tx.detalle_traslado.create({
-              data: { id_traslado: t.id_traslado, id_paquete: p.id_paquete },
+          for (const detalle of detalles) {
+            await tx.detalle_traslado.update({
+              where: { id_detalle_traslado: detalle.id_detalle_traslado },
+              data: {
+                id_traslado: envio.id_traslado,
+                id_traslado_pendiente: detalle.id_traslado,
+              },
             });
           }
-          return { id: t.id_traslado };
-        }
-        const t = await tx.traslado.findUnique({
-          where: { id_traslado: id(b.id) },
-        });
-        exigir(t, "Traslado inexistente.", 404);
-        await tx.$queryRaw`SELECT id_traslado FROM traslado WHERE id_traslado=${t.id_traslado} FOR UPDATE`;
-        if (b.accion === "recibir") {
-          sucursal(s, String(t.id_sucursal_destino));
-          const detail = await tx.detalle_traslado.findFirst({
-            where: {
-              id_detalle_traslado: id(b.id_detalle),
-              id_traslado: t.id_traslado,
+          await tx.paquete.updateMany({
+            where: { id_paquete: { in: ids } },
+            data: {
+              estado: "en_traslado",
+              id_sucursal_actual: null,
+              id_locker: null,
             },
           });
-          exigir(detail, "Detalle inexistente.");
-          const l = opcional(b.id_locker);
-          if (l)
-            exigir(
-              await tx.locker.findFirst({
-                where: {
-                  id_locker: l,
-                  id_sucursal: t.id_sucursal_destino,
-                  habilitado: true,
-                },
-              }),
-              "Locker de destino inválido.",
-            );
-          await tx.$queryRaw`SELECT confirmar_paquete_traslado(${detail.id_detalle_traslado},${s.id_persona},${l}::bigint)::text`;
-          return { id: t.id_traslado };
+          return { id: envio.id_traslado };
         }
-        sucursal(s, String(t.id_sucursal_origen));
         exigir(
-          t.estado === "preparado",
-          "Solo puede modificar un traslado preparado.",
+          method === "PATCH" && b.accion === "recibir",
+          "Operación de traslado inválida.",
+          405,
         );
-        if (method === "DELETE") {
-          await tx.detalle_traslado.deleteMany({
-            where: { id_traslado: t.id_traslado },
-          });
-          return tx.traslado.delete({ where: { id_traslado: t.id_traslado } });
-        }
-        if (b.accion === "despachar") {
-          await tx.$queryRaw`SELECT despachar_traslado(${t.id_traslado})::text`;
-          return { id: t.id_traslado };
-        }
-        const dest = id(b.id_sucursal_destino);
-        await branchActiva(tx, dest);
-        exigir(dest !== t.id_sucursal_origen, "Destino inválido.");
-        return tx.traslado.update({
-          where: { id_traslado: t.id_traslado },
-          data: {
-            id_sucursal_destino: dest,
-            observaciones: texto(b.observaciones, 2000) || null,
+        const traslado = await tx.traslado.findUnique({
+          where: { id_traslado: id(b.id) },
+        });
+        exigir(traslado, "Traslado inexistente.", 404);
+        await branchActiva(tx, traslado.id_sucursal_destino);
+        const detalle = await tx.detalle_traslado.findFirst({
+          where: {
+            id_detalle_traslado: id(b.id_detalle),
+            id_traslado: traslado.id_traslado,
           },
         });
+        exigir(detalle, "Detalle inexistente.");
+        await tx.$queryRaw`SELECT confirmar_paquete_traslado(${detalle.id_detalle_traslado},${s.id_persona})::text`;
+        return { id: traslado.id_traslado };
       }
       if (recurso === "cobros" || recurso === "devoluciones") {
         permitir(s, 1, 2);
@@ -1146,7 +1276,7 @@ export async function modificar(
           405,
         );
         const p = await paqueteVisible(tx, s, b.id_paquete);
-        const branch = sucursal(s, b.id_sucursal);
+        const branch = sucursalOperativa(s, b.id_sucursal);
         await branchActiva(tx, branch);
         const payer = elegir(b.pagador, ["cliente", "destinatario"]),
           medio = elegir(b.medio, ["efectivo", "qr", "transferencia"]);

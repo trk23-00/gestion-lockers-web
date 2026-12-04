@@ -6,7 +6,7 @@ import { useState, type ChangeEvent } from "react";
 import styles from "@/components/inicio_sesion/RegisterForm.module.css";
 import AuthButton from "./AuthButton";
 import AuthLayout from "./AuthLayout";
-import { postJson } from "@/lib/api";
+import ImagenEmpleadoField from "./ImagenEmpleadoField";
 import { NIVEL_ROL, validarUsuario } from "@/lib/validaciones";
 
 const FORMULARIO_INICIAL = {
@@ -34,6 +34,7 @@ const RegisterForm = ({
   const [nivel, setNivel] = useState<number>(NIVEL_ROL.RECEPCIONISTA);
   const [errorMessage, setErrorMessage] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [imagen, setImagen] = useState<File | null>(null);
 
   function actualizar(campo: keyof typeof FORMULARIO_INICIAL) {
     return (e: ChangeEvent<HTMLInputElement>) =>
@@ -53,23 +54,40 @@ const RegisterForm = ({
       return;
     }
 
+    if (!imagen) {
+      setErrorMessage("Seleccione la imagen del empleado");
+      return;
+    }
+    if (imagen.size > 4 * 1024 * 1024) {
+      setErrorMessage("La imagen no puede superar 4 MB");
+      return;
+    }
     setErrorMessage("");
     setCargando(true);
 
-    const respuesta = await postJson("/api/auth/register-empleado", {
-      ...formulario,
-      nivel,
-      id_sucursal: sucursal,
-    });
+    const body = new FormData();
+    for (const [nombre, valor] of Object.entries(formulario))
+      body.set(nombre, valor);
+    body.set("nivel", String(nivel));
+    body.set("id_sucursal", sucursal);
+    body.set("imagen", imagen);
 
-    setCargando(false);
-
-    if (!respuesta.ok) {
-      setErrorMessage(respuesta.message);
-      return;
+    try {
+      const respuesta = await fetch("/api/auth/register-empleado", {
+        method: "POST",
+        body,
+      });
+      const { message } = await respuesta.json();
+      if (!respuesta.ok) {
+        setErrorMessage(message || "No se pudo registrar al empleado.");
+        return;
+      }
+      router.push(destino);
+    } catch {
+      setErrorMessage("No se pudo completar el registro. Inténtelo de nuevo.");
+    } finally {
+      setCargando(false);
     }
-
-    router.push(destino);
   }
 
   return (
@@ -195,6 +213,7 @@ const RegisterForm = ({
             onChange={actualizar("password")}
           />
         </div>
+        <ImagenEmpleadoField onChange={setImagen} disabled={cargando} />
       </div>
 
       {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}

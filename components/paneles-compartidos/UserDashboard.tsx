@@ -19,6 +19,9 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
     tab,
     branch,
     setBranch,
+    selectsActiveBranch,
+    needsActiveBranch,
+    switchingBranch,
     mobileOpen,
     setMobileOpen,
     expanded,
@@ -34,59 +37,64 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
 
   return (
     <div className={styles.shell}>
-      <a className={styles.skip} href="#workspace">
-        Saltar al contenido
-      </a>
-      <DashboardSidebar
-        modules={modules}
-        section={section}
-        tab={tab}
-        mobileOpen={mobileOpen}
-        expanded={expanded}
-        onClose={() => setMobileOpen(false)}
-        onToggleSection={toggleSection}
-        navigate={navigate}
-        logout={logout}
-      />
-      <div className={styles.main}>
-        <DashboardHeader
-          role={role}
-          title={title}
-          user={data?.usuario}
-          showAlerts={modules.some((m) => m.id === "notificaciones")}
-          onOpenMenu={() => setMobileOpen(true)}
-          navigate={navigate}
-        />
-        <DashboardContent
-          data={data}
-          role={role}
-          current={current}
-          title={title}
+      <div className={styles.layout}>
+        <a className={styles.skip} href="#workspace">
+          Saltar al contenido
+        </a>
+        <DashboardSidebar
+          modules={modules}
           section={section}
           tab={tab}
-          branch={branch}
-          notice={notice}
-          error={error}
-          loading={loading}
-          onBranchChange={(event) => setBranch(event.target.value)}
-          onRefresh={retryLoad}
+          mobileOpen={mobileOpen}
+          expanded={expanded}
+          onClose={() => setMobileOpen(false)}
+          onToggleSection={toggleSection}
           navigate={navigate}
-        >
-          {data && (
-            <Workspace
-              key={`${section}-${tab}`}
-              data={data}
-              section={section}
-              tab={tab}
-              tabTitle={activeTabLabel}
-              branch={branch}
-              mutate={mutate}
-              navigate={navigate}
-            />
-          )}
-        </DashboardContent>
-        <PublicFooter variant="sgap" />
+          logout={logout}
+        />
+        <div className={styles.main}>
+          <DashboardHeader
+            role={role}
+            title={title}
+            user={data?.usuario}
+            showAlerts={modules.some((m) => m.id === "notificaciones")}
+            onOpenMenu={() => setMobileOpen(true)}
+            navigate={navigate}
+          />
+          <DashboardContent
+            data={data}
+            role={role}
+            current={current}
+            title={title}
+            section={section}
+            tab={tab}
+            branch={branch}
+            selectsActiveBranch={selectsActiveBranch}
+            needsActiveBranch={needsActiveBranch}
+            notice={notice}
+            error={error}
+            loading={loading}
+            switchingBranch={switchingBranch}
+            onBranchChange={(event) => void setBranch(event.target.value)}
+            onRefresh={retryLoad}
+            navigate={navigate}
+          >
+            {data && (
+              <Workspace
+                key={`${section}-${tab}-${branch}`}
+                data={data}
+                section={section}
+                tab={tab}
+                tabTitle={activeTabLabel}
+                branch={branch}
+                mutate={mutate}
+                navigate={navigate}
+              />
+            )}
+          </DashboardContent>
+        </div>
       </div>
+      <PublicFooter variant="sgap" />
     </div>
   );
 }

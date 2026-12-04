@@ -208,3 +208,20 @@ La compilación utiliza Webpack para evitar que la generación de enlaces de Tur
 - `scripts/`: instalación, seed, recargos y ejecución aislada de pruebas.
 
 Diseño de referencia: [SisLckers en Figma](https://www.figma.com/design/kRKhxYJzGEv3tlGXJFn5jt/SisLckers?node-id=263-805). El traslado implementa los módulos como vistas funcionales reutilizables; los números de ejemplo de Figma se sustituyen por consultas de la DB.
+
+
+## Flujo por sucursales en la rama mod
+
+Para aplicar la migración y preparar los ejemplos en Docker, configure `LOCAL_DATABASE_URL` en
+`.env.local` con la conexión de `db_ejemplo` por el puerto local 5433. Ejecute
+`npm run setup:flujo-local`. Este comando valida la base local antes de ejecutar Prisma e inserta
+`MOD-LOCAL`, `MOD-RESERVA` y `MOD-PENDIENTE` si faltan. El respaldo de noviembre corresponde al flujo anterior.
+
+Para abrir la interfaz con esa misma base, use el mismo valor en `DATABASE_URL` dentro de
+`.env.local`. El valor tiene precedencia sobre `.env` y queda fuera de Git. Quite esa línea al
+terminar la fase local para recuperar la configuración anterior.
+
+Las dimensiones interiores de prueba son 20 × 30 × 40 cm, 35 × 45 × 60 cm y 50 × 60 × 80 cm.
+El sistema permite girar el paquete. Seleccione la sucursal activa antes de registrar ingresos,
+entregas o pagos con un perfil de administración. Almacén puede despachar los pendientes de
+cualquier ruta y confirmar los paquetes uno a la vez. El traslado se finaliza cuando llega el último.

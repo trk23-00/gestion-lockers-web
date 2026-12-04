@@ -12,7 +12,6 @@ export default function VistaReportes({
   const {
     tab,
     data,
-    branch,
     branchName,
     transferTable,
     scopedTransfers,
@@ -25,9 +24,7 @@ export default function VistaReportes({
       <>
         <Card title="Resumen diario">
           <Table
-            rows={data.diarios.filter(
-              (r) => !branch || r.id_sucursal === branch,
-            )}
+            rows={data.diarios}
             rowKey={(r) => `${r.id_sucursal}-${r.fecha}`}
             exportName="caja-diaria"
             columns={[
@@ -46,9 +43,7 @@ export default function VistaReportes({
         </Card>
         <Card title="Resumen mensual">
           <Table
-            rows={data.mensuales.filter(
-              (r) => !branch || r.id_sucursal === branch,
-            )}
+            rows={data.mensuales}
             rowKey={(r) => `${r.id_sucursal}-${r.periodo}`}
             exportName="caja-mensual"
             columns={[
@@ -74,9 +69,7 @@ export default function VistaReportes({
     return (
       <Card title="Ocupación por sucursal">
         <Table
-          rows={data.sucursales.filter(
-            (b) => !branch || b.id_sucursal === branch,
-          )}
+          rows={data.sucursales}
           rowKey={(b) => b.id_sucursal}
           exportName="ocupacion"
           columns={[
@@ -101,6 +94,7 @@ export default function VistaReportes({
                   (l) =>
                     l.id_sucursal === b.id_sucursal &&
                     !l.paquete &&
+                    !l.reserva &&
                     l.habilitado,
                 ).length,
             },

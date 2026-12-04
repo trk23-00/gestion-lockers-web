@@ -12,65 +12,44 @@ export default function VistaTraslados({
     tabTitle,
     storage,
     transfer,
-    packageTable,
-    packages,
-    data,
     client,
     transferTable,
     scopedTransfers,
-    admin,
   } = workspace;
-
-  return tab === "Crear traslado" && storage ? (
+  const pending = tab === "Pendientes";
+  const inProgress = tab === "En curso";
+  const rows = scopedTransfers.filter((t) =>
+    pending
+      ? t.estado === "pendiente"
+      : inProgress
+        ? t.estado === "en_curso"
+        : tab === "Finalizados"
+          ? t.estado === "finalizado"
+          : true,
+  );
+  return (
     <Card
-      title="Crear traslado"
+      title={client ? "Traslados de mis paquetes" : tabTitle}
       action={
-        <button className={styles.primary} onClick={() => transfer()}>
-          Crear traslado
-        </button>
+        pending && storage ? (
+          <button className={styles.primary} onClick={transfer}>
+            Despachar paquetes
+          </button>
+        ) : undefined
       }
     >
-      <p className={styles.muted}>
-        Seleccione la sucursal de origen, el destino y los paquetes al crear el
-        traslado. La salida se confirma en Despachar.
-      </p>
-      {packageTable(
-        packages.filter(
-          (p) =>
-            ["recibido", "almacenado"].includes(p.estado) &&
-            !data.traslados.some(
-              (t) =>
-                ["preparado", "en_traslado"].includes(t.estado) &&
-                t.detalle_traslado.some(
-                  (d) =>
-                    d.paquete.id_paquete === p.id_paquete && !d.recibido_en,
-                ),
-            ),
-        ),
-      )}
-    </Card>
-  ) : (
-    <Card title={client ? "Traslados de mis paquetes" : tabTitle}>
-      {tab === "Editar" && (
+      {pending && storage && (
         <p className={styles.muted}>
-          Los traslados preparados pueden pasar a En traslado. Confirme cada
-          paquete en destino para completar el estado Recibido; los lockers y
-          ubicaciones se actualizan con cada operación.
+          Seleccione la ruta y los paquetes pendientes para confirmar su salida.
         </p>
       )}
-      {transferTable(
-        scopedTransfers.filter((t) =>
-          tab === "Despachar"
-            ? t.estado === "preparado" &&
-              (admin || t.id_sucursal_origen === data.usuario.id_sucursal)
-            : tab === "Despacho"
-              ? t.estado === "en_traslado"
-              : tab === "Editar" || tab === "En curso"
-                ? t.estado !== "recibido"
-                : true,
-        ),
-        tab === "Editar" ? "edit" : tab === "Despachar" ? "dispatch" : "none",
+      {inProgress && storage && (
+        <p className={styles.muted}>
+          Confirme cada llegada en destino. El traslado se finaliza cuando
+          llegan todos los paquetes.
+        </p>
       )}
+      {transferTable(rows, inProgress ? "receive" : "none")}
     </Card>
   );
 }

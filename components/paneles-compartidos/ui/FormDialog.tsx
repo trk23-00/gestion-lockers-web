@@ -12,6 +12,7 @@ export type Field = {
   type?: string;
   required?: boolean;
   options?: Option[];
+  emptyLabel?: string;
   min?: string;
   max?: string;
   step?: string;
@@ -24,6 +25,8 @@ export type FormState = {
   initial: Record<string, unknown>;
   fields: Field[];
   help?: string;
+  blocked?: string;
+  branchContext?: { label: string; name: string };
   reception?: boolean;
   packageOptions?: Package[];
 };
@@ -77,12 +80,23 @@ export default function FormDialog({
   const [packages, setPackages] = useState<Record<string, unknown>[]>([
     {
       descripcion: "",
-      tamanio: "1",
       modalidad_pago: "pendiente",
-      id_locker: "",
       id_destinatario: "",
     },
   ]);
+  const packageOptions = form.packageOptions?.filter(
+    (p) =>
+      form.resource !== "traslados" ||
+      (p.id_sucursal_actual === draft.id_sucursal_origen &&
+        data.traslados.some(
+          (t) =>
+            t.estado === "pendiente" &&
+            t.id_sucursal_destino === draft.id_sucursal_destino &&
+            t.detalle_traslado.some(
+              (d) => d.paquete.id_paquete === p.id_paquete,
+            ),
+        )),
+  );
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -137,7 +151,7 @@ export default function FormDialog({
             value={String(value ?? "")}
             onChange={(e) => change(e.target.value)}
           >
-            <option value="">Seleccionar</option>
+            <option value="">{field.emptyLabel || "Seleccionar"}</option>
             {field.options.map((o) => (
               <option value={o.value} key={o.value}>
                 {o.label}
@@ -219,21 +233,59 @@ export default function FormDialog({
             ×
           </button>
         </div>
+        {form.blocked && (
+          <p className={styles.error} role="alert">
+            {form.blocked}
+          </p>
+        )}
+        {form.branchContext && (
+          <p className={styles.formHelp}>
+            {form.branchContext.label}{" "}
+            <strong>{form.branchContext.name}</strong>
+          </p>
+        )}
         {form.help && <p className={styles.formHelp}>{form.help}</p>}
         <div className={styles.formGrid}>
-          {form.fields.map((f) =>
-            control(f, draft[f.name], (v) =>
-              setDraft({ ...draft, [f.name]: v }),
-            ),
-          )}
+          {form.fields
+            .filter(
+              (f) =>
+                !form.reception ||
+                (f.name === "id_cliente"
+                  ? !draft.cliente_nuevo
+                  : ![
+                      "cliente_nombre",
+                      "cliente_ci",
+                      "cliente_telefono",
+                    ].includes(f.name) || draft.cliente_nuevo),
+            )
+            .map((f) =>
+              control(f, draft[f.name], (v) => {
+                setDraft({
+                  ...draft,
+                  [f.name]: v,
+                  ...(form.resource === "traslados" &&
+                  f.name.startsWith("id_sucursal")
+                    ? { paquetes: [] }
+                    : {}),
+                });
+                if (form.reception && f.name === "id_sucursal_destino")
+                  setPackages(
+                    packages.map((p) => ({
+                      ...p,
+                      id_locker: "",
+                      id_locker_reservado: "",
+                    })),
+                  );
+              }),
+            )}
         </div>
-        {form.packageOptions && (
+        {packageOptions && (
           <fieldset className={styles.packageSelect}>
             <legend>
               Paquetes <span className={styles.requiredMark}>*</span>
             </legend>
-            {form.packageOptions.length ? (
-              form.packageOptions.map((p) => (
+            {packageOptions.length ? (
+              packageOptions.map((p) => (
                 <label key={p.id_paquete}>
                   <input
                     type="checkbox"
@@ -271,16 +323,50 @@ export default function FormDialog({
         )}
         {form.reception && (
           <div className={styles.packageDrafts}>
+            <p className={styles.muted}>
+              Medidas interiores de referencia:{" "}
+              {data.dimensiones
+                .map((dim) =>
+                  [
+                    sizeName(dim.tamanio),
+                    [dim.x_cm, dim.y_cm, dim.z_cm].join(" × ") + " cm",
+                  ].join(" "),
+                )
+                .join(" · ")}
+              . Se permite girar el paquete para que encaje.
+            </p>
             {packages.map((p, index) => {
+              const axes = ["x", "y", "z"];
+              const dimensions = axes
+                .map((axis) => Number(p["dimension_" + axis + "_cm"]))
+                .sort((a, b) => a - b);
+              const validDimensions = dimensions.every(
+                (measure) => measure > 0,
+              );
+              const size = validDimensions
+                ? data.dimensiones.find((dim) =>
+                    [dim.x_cm, dim.y_cm, dim.z_cm].every(
+                      (limit, i) => Number(limit) >= dimensions[i],
+                    ),
+                  )?.tamanio
+                : undefined;
+              const remote =
+                draft.id_sucursal_destino &&
+                draft.id_sucursal_destino !== draft.id_sucursal;
+              const lockerField = remote ? "id_locker_reservado" : "id_locker";
               const fields: Field[] = [
                 text("codigo", "Código (vacío para generar)"),
                 text("descripcion", "Descripción", true),
-                select("tamanio", "Tamaño", sizes),
-                {
-                  ...text("peso_kg", "Peso en kg", false, "number"),
-                  min: "0.001",
-                  step: "0.001",
-                },
+                ...axes.map((axis) => ({
+                  ...text(
+                    "dimension_" + axis + "_cm",
+                    axis.toUpperCase() + " (cm)",
+                    true,
+                    "number",
+                  ),
+                  min: "0.01",
+                  step: "0.01",
+                })),
                 select("modalidad_pago", "Pago", [
                   { value: "pendiente", label: "Paga al recoger" },
                   {
@@ -302,31 +388,55 @@ export default function FormDialog({
                 text("nombre_destinatario", "Nombre del destinatario"),
                 text("ci_destinatario", "CI del destinatario"),
                 text("telefono_destinatario", "Teléfono del destinatario"),
-                select(
-                  "id_locker",
-                  "Locker (opcional)",
-                  data.lockers
-                    .filter(
-                      (l) =>
-                        !l.paquete &&
-                        l.habilitado &&
-                        l.id_sucursal === draft.id_sucursal &&
-                        l.tamanio >= Number(p.tamanio) &&
-                        !packages.some(
-                          (other, j) =>
-                            j !== index && other.id_locker === l.id_locker,
+                ...(draft.id_sucursal_destino && size
+                  ? [
+                      {
+                        ...select(
+                          lockerField,
+                          remote
+                            ? "Reservar locker en destino (opcional)"
+                            : "Locker en esta sucursal (opcional)",
+                          data.lockers
+                            .filter(
+                              (locker) =>
+                                locker.habilitado &&
+                                !locker.paquete &&
+                                !locker.reserva &&
+                                locker.id_sucursal ===
+                                  draft.id_sucursal_destino &&
+                                locker.tamanio >= size &&
+                                !packages.some(
+                                  (other, j) =>
+                                    j !== index &&
+                                    other[lockerField] === locker.id_locker,
+                                ),
+                            )
+                            .map((locker) => ({
+                              value: locker.id_locker,
+                              label:
+                                locker.codigo +
+                                " · " +
+                                sizeName(locker.tamanio),
+                            })),
+                          false,
                         ),
-                    )
-                    .map((l) => ({
-                      value: l.id_locker,
-                      label: `${l.codigo} · ${sizeName(l.tamanio)}`,
-                    })),
-                  false,
-                ),
+                        emptyLabel: remote
+                          ? "Sin reserva"
+                          : "Asignación automática",
+                      },
+                    ]
+                  : []),
               ];
               return (
                 <fieldset key={index}>
                   <legend>Paquete {index + 1}</legend>
+                  {validDimensions && (
+                    <p className={styles.muted}>
+                      {size
+                        ? "Tamaño mínimo: " + sizeName(size)
+                        : "El paquete supera las dimensiones del locker grande."}
+                    </p>
+                  )}
                   <div className={styles.formGrid}>
                     {fields.map((f) =>
                       control(
@@ -339,8 +449,11 @@ export default function FormDialog({
                                 ? {
                                     ...old,
                                     [f.name]: v,
-                                    ...(f.name === "tamanio"
-                                      ? { id_locker: "" }
+                                    ...(f.name.startsWith("dimension_")
+                                      ? {
+                                          id_locker: "",
+                                          id_locker_reservado: "",
+                                        }
                                       : {}),
                                   }
                                 : old,
@@ -373,7 +486,6 @@ export default function FormDialog({
                   ...packages,
                   {
                     descripcion: "",
-                    tamanio: "1",
                     modalidad_pago: "pendiente",
                   },
                 ])
@@ -402,7 +514,10 @@ export default function FormDialog({
           >
             Cancelar
           </button>
-          <button className={styles.primary} disabled={busy}>
+          <button
+            className={styles.primary}
+            disabled={busy || Boolean(form.blocked)}
+          >
             {busy
               ? "Guardando…"
               : form.method === "DELETE"

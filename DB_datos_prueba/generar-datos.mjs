@@ -163,7 +163,7 @@ try {
           a.nivel === 2 ? "recepcionista" : "encargado_almacenes",
         ]);
         await db.query(
-          "INSERT INTO empleado(id_empleado,id_cargo,id_sucursal,usuario,password_hash) VALUES($1,$2,$3,$4,$5)",
+          "INSERT INTO empleado(id_empleado,id_cargo,id_sucursal,usuario,password_hash,imagen) VALUES($1,$2,$3,$4,$5,'https://res.cloudinary.com/nwplvlm9/image/upload/v1795532976/yalita/1/bd388079-7d06-48e8-8cbb-dfe16b7b80dd.jpg')",
           [
             person.id_persona,
             cargo.id_cargo,
