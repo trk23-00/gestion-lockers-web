@@ -45,11 +45,13 @@ Se crean dos sucursales, Central y Norte, con doce lockers cada una. El personal
 
 ## Configuración de la conexión
 
-`.env.example` contiene valores locales de ejemplo. `.env` y `.env.local` quedan fuera de Git. La prioridad es: variables del proceso, `.env.local`, `.env`. Tanto Next como los comandos de Prisma y los scripts siguen esa prioridad; una `.env.local` antigua puede sobrescribir lo que cambie en `.env`.
+`.env.example` contiene valores locales de ejemplo. `.env` y `.env.local` quedan fuera de Git. Configure `DB_TARGET` en `.env` y reinicie la aplicación y los jobs al cambiarlo. La aplicación, Prisma y los jobs usan la conexión correspondiente al destino. Si no se configura `DB_TARGET`, se admite `DATABASE_URL` como compatibilidad para despliegues existentes.
 
 | Variable                                                             | Uso                                                                                                                                 |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                       | Conexión de la aplicación, Prisma, seed y jobs. Ejemplo: `postgresql://lockers:lockers_local@localhost:5433/lockers?schema=public`. |
+| `DB_TARGET` | `aiven` para la base remota o `docker` para la base local. |
+| `AIVEN_DATABASE_URL` | URL de Aiven con su configuración de TLS y certificado. |
+| `LOCAL_DATABASE_URL` | URL de Docker. Las pruebas, la preparación local y la carga de datos de ejemplo usan esta conexión. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Creación del contenedor de Compose; los cambios de credenciales no modifican un volumen ya inicializado.                            |
 | `AUTH_SECRET`                                                        | Firma de cookies de sesión y recuperación. `setup` sustituye el marcador por una clave aleatoria local.                             |
 | `DEV_SEED_PASSWORD`                                                  | Contraseña para las cuentas nuevas creadas por seed.                                                                                |
@@ -59,7 +61,7 @@ Se crean dos sucursales, Central y Norte, con doce lockers cada una. El personal
 
 El acceso y los módulos funcionan localmente sin configurar correo. La recuperación por correo requiere configurar las variables de Gmail; el prototipo no simula envíos ni muestra códigos de recuperación en pantalla. Las notificaciones de pagos se registran después de comunicar el aviso por un canal externo; no hay un proveedor de WhatsApp/SMS integrado.
 
-Si 5433 está ocupado, cambie `POSTGRES_PORT` y el puerto dentro de `DATABASE_URL` al mismo valor, por ejemplo 5434, antes de crear el contenedor. Para cambiar el puerto de la web:
+Si 5433 está ocupado, cambie `POSTGRES_PORT` y el puerto dentro de `LOCAL_DATABASE_URL` al mismo valor, por ejemplo 5434, antes de crear el contenedor. Para cambiar el puerto de la web:
 
 ```powershell
 npm run dev -- --port 3001
@@ -67,7 +69,7 @@ npm run dev -- --port 3001
 
 ### Usar la DB de Docker que ya existía
 
-En el equipo original se utiliza el contenedor `ejemplo`, base `db_ejemplo`, publicada en 5433. Sus credenciales permanecen en la configuración local; no están en el repositorio. Si esa DB ya está iniciada, conserve su `DATABASE_URL` y **no levante otro contenedor sobre el mismo puerto**. Ejecute `npm ci` y `npm run setup`.
+En el equipo original se utiliza el contenedor `ejemplo`, base `db_ejemplo`, publicada en 5433. Sus credenciales permanecen en la configuración local; no están en el repositorio. Si esa DB ya está iniciada, conserve su `LOCAL_DATABASE_URL` y **no levante otro contenedor sobre el mismo puerto**. Ejecute `npm ci` y `npm run setup`.
 
 La migración `0_operacion` reproduce el SQL del prototipo ubicado en `Docs/lockers-prototipo.sql` en el repositorio superior. `setup` reconoce las tablas de ese prototipo y registra esa migración como aplicada antes de agregar las tablas de cuentas/configuración. Si detecta una base con tablas distintas, se detiene sin borrar datos. Para una instalación nueva utilice una DB vacía y deje que las migraciones creen todo; no es necesario ejecutar el SQL manualmente.
 
@@ -186,7 +188,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas crean una DB temporal llamada `lockers_test_...`, aplican las migraciones desde cero, prueban la API con los cuatro perfiles y abren los paneles en escritorio y móvil. Al finalizar eliminan **solo esa DB temporal**; no usan los datos del prototipo para las pruebas. El usuario PostgreSQL de `DATABASE_URL` necesita permiso para crear bases; el usuario local de Compose lo tiene. El puerto 3117 debe estar libre. Las capturas y trazas se guardan en `test-results/`, fuera de Git.
+Las pruebas crean una DB temporal llamada `lockers_test_...`, aplican las migraciones desde cero, prueban la API con los cuatro perfiles y abren los paneles en escritorio y móvil. Al finalizar eliminan **solo esa DB temporal**; no usan los datos del prototipo para las pruebas. El usuario PostgreSQL de `LOCAL_DATABASE_URL` necesita permiso para crear bases; el usuario local de Compose lo tiene. El puerto 3117 debe estar libre. Las capturas y trazas se guardan en `test-results/`, fuera de Git.
 
 Para utilizar Chrome instalado en lugar del Chromium descargado, en PowerShell:
 
@@ -217,9 +219,7 @@ Para aplicar la migración y preparar los ejemplos en Docker, configure `LOCAL_D
 `npm run setup:flujo-local`. Este comando valida la base local antes de ejecutar Prisma e inserta
 `MOD-LOCAL`, `MOD-RESERVA` y `MOD-PENDIENTE` si faltan. El respaldo de noviembre corresponde al flujo anterior.
 
-Para abrir la interfaz con esa misma base, use el mismo valor en `DATABASE_URL` dentro de
-`.env.local`. El valor tiene precedencia sobre `.env` y queda fuera de Git. Quite esa línea al
-terminar la fase local para recuperar la configuración anterior.
+Para abrir la interfaz con esa misma base, configure `DB_TARGET=docker` en `.env`. Para volver a Aiven, configure `DB_TARGET=aiven` y reinicie Next.
 
 Las dimensiones interiores de prueba son 20 × 30 × 40 cm, 35 × 45 × 60 cm y 50 × 60 × 80 cm.
 El sistema permite girar el paquete. Seleccione la sucursal activa antes de registrar ingresos,

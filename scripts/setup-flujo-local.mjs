@@ -28,7 +28,7 @@ try {
     throw new Error("La conexión no corresponde a db_ejemplo.");
   for (const script of ["setup-db.mjs", "seed.mjs"]) {
     const result = spawnSync(process.execPath, ["scripts/" + script], {
-      env: { ...process.env, DATABASE_URL: localUrl },
+      env: { ...process.env, DB_TARGET: "docker", LOCAL_DATABASE_URL: localUrl },
       stdio: "inherit",
     });
     if (result.status !== 0) throw new Error("Falló " + script + ".");

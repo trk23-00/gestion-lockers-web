@@ -1,9 +1,10 @@
 import "./env.mjs";
+import { localDatabaseUrl } from "../lib/database-env.mjs";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcrypt";
 const db = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: localDatabaseUrl() }),
 });
 try {
   const hash = await bcrypt.hash(

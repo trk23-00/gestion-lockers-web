@@ -1,4 +1,5 @@
 import "../scripts/env.mjs";
+import { localDatabaseUrl } from "../lib/database-env.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -7,7 +8,7 @@ import bcrypt from "bcrypt";
 const folder = fileURLToPath(new URL("./", import.meta.url));
 const demoPassword = "PruebaLockers2026!";
 const prefix = "DEMO-COMPARTIR-";
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const db = new pg.Client({ connectionString: localDatabaseUrl() });
 const newAccounts = [
   {
     nombre: "María",
@@ -644,7 +645,7 @@ try {
       {
         generado: now.toISOString(),
         zona: "America/La_Paz",
-        base: new URL(process.env.DATABASE_URL).pathname.slice(1),
+        base: new URL(localDatabaseUrl()).pathname.slice(1),
         filas: counts,
         cuentas: credentials.length,
         paquetesDeDemostracion: 24,

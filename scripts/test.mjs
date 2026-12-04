@@ -1,8 +1,9 @@
 import "./env.mjs";
+import { localDatabaseUrl } from "../lib/database-env.mjs";
 import { randomBytes } from "node:crypto";
 import { spawn, spawnSync, fork } from "node:child_process";
 import pg from "pg";
-const source = new URL(process.env.DATABASE_URL);
+const source = new URL(localDatabaseUrl());
 const name = `lockers_test_${Date.now()}`;
 if (!/^lockers_test_\d+$/.test(name))
   throw new Error("Nombre de DB de prueba inválido");
@@ -11,6 +12,8 @@ const url = new URL(source);
 url.pathname = `/${name}`;
 const env = {
   ...process.env,
+  DB_TARGET: "docker",
+  LOCAL_DATABASE_URL: url.toString(),
   DATABASE_URL: url.toString(),
   AUTH_SECRET: randomBytes(32).toString("hex"),
   DEV_SEED_PASSWORD: "LockersDemo2026!",

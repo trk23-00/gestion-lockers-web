@@ -1,4 +1,5 @@
 import "../scripts/env.mjs";
+import { localDatabaseUrl } from "../lib/database-env.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
@@ -9,9 +10,9 @@ if (!/^lockers_bkp_verificacion_\d+$/.test(name || ""))
   throw new Error(
     "Indique el nombre de la base temporal lockers_bkp_verificacion_... que restauró previamente.",
   );
-const connection = new URL(process.env.DATABASE_URL);
+const connection = new URL(localDatabaseUrl());
 connection.pathname = `/${name}`;
-const source = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const source = new pg.Client({ connectionString: localDatabaseUrl() });
 const restored = new pg.Client({ connectionString: connection.toString() });
 const expected = JSON.parse(
   readFileSync(new URL("contenido.json", import.meta.url), "utf8"),

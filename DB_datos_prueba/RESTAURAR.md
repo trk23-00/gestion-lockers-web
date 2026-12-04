@@ -30,19 +30,20 @@ docker compose exec -T db createdb -U lockers lockers_prueba
 docker compose exec -T db pg_restore -U lockers --dbname=lockers_prueba --no-owner --no-privileges --exit-on-error /tmp/sgap_pruebas.bkp
 ```
 
-En Linux/macOS cambie `Copy-Item .env.example .env` por `cp .env.example .env`. El usuario `lockers` y el puerto 5433 son los valores de `.env.example`; si configuró otros, adapte los comandos. Si el puerto está ocupado por otro PostgreSQL, cambie `POSTGRES_PORT` y el puerto de `DATABASE_URL` de forma consistente.
+En Linux/macOS cambie `Copy-Item .env.example .env` por `cp .env.example .env`. El usuario `lockers` y el puerto 5433 son los valores de `.env.example`; si configuró otros, adapte los comandos. Si el puerto está ocupado por otro PostgreSQL, cambie `POSTGRES_PORT` y el puerto de `LOCAL_DATABASE_URL` de forma consistente.
 
 La base `lockers_prueba` debe ser **nueva y vacía**. Si ya existe, elija otro nombre para una restauración nueva. Estos comandos no limpian ni reemplazan una DB existente.
 
 Después de restaurar, configure la aplicación para utilizar esa base:
 
 ```dotenv
-DATABASE_URL="postgresql://lockers:lockers_local@localhost:5433/lockers_prueba?schema=public"
+DB_TARGET=docker
+LOCAL_DATABASE_URL="postgresql://lockers:lockers_local@localhost:5433/lockers_prueba?schema=public"
 CAPTCHA_MODE=local
 NEXT_PUBLIC_CAPTCHA_MODE=local
 ```
 
-Guarde estos valores en `.env`. Si existe `.env.local`, revise su `DATABASE_URL`, porque tiene prioridad sobre `.env`. No copie las credenciales de PostgreSQL del equipo original: cada ordenador usa las de su propio contenedor.
+Guarde estos valores en `.env`. Si existe `.env.local`, revise su `LOCAL_DATABASE_URL`, porque tiene prioridad sobre `.env`. No copie las credenciales de PostgreSQL del equipo original: cada ordenador usa las de su propio contenedor.
 
 ```powershell
 npm run setup
@@ -67,7 +68,7 @@ Abra [http://localhost:3000/login](http://localhost:3000/login) y use una cuenta
 pg_restore --host=localhost --port=5433 --username=TU_USUARIO --dbname=TU_DB_NUEVA --no-owner --no-privileges --exit-on-error DB_datos_prueba/sgap_completo_2026-11-19.bkp
 ```
 
-4. Configure `DATABASE_URL` con los datos de esa DB y ejecute `npm run setup`, `npm run dev` y `npm run jobs`.
+4. Configure `DB_TARGET=docker` y `LOCAL_DATABASE_URL` con los datos de esa DB y ejecute `npm run setup`, `npm run dev` y `npm run jobs`.
 
 No abra el archivo con `psql` como si fuera texto SQL: el formato Custom se restaura con `pg_restore` o Restore de pgAdmin. Los usuarios del sistema, sus roles y sus hashes de contraseña están en las tablas del respaldo; las cuentas de acceso al servidor PostgreSQL se configuran en cada ordenador. El respaldo es de la DB, no de las credenciales del sistema operativo ni de `.env`.
 
