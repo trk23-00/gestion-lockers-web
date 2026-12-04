@@ -33,13 +33,6 @@ export default function HomePanel() {
           </article>
         ))}
       </section>
-      <section className={styles.introduction} aria-labelledby="intro-title">
-        <Image className={styles.storefront} src="/cofre/storefront.png" width={585} height={696} alt="Local de Cofre Express en la calle Oruro #110, La Paz" sizes="(max-width: 700px) 85vw, 31vw" />
-        <div className={styles.introCard}>
-          <h2 id="intro-title">Quiénes somos</h2>
-          <p>Somos un servicio de lockers que guarda tu paquete por semana hasta que lo puedan recoger. Puedes dejar tu paquete o recogerlo; somos una paquetería accesible y confiable. Únete a nuestros servicios.</p>
-        </div>
-      </section>
     </div>
   );
 }

@@ -44,7 +44,7 @@ const sections: Record<string, DashboardSection> = {
   almacenes: {
     id: "almacenes",
     submenu: true,
-    label: "Almacenes y lockers",
+    label: "Gestión de lockers",
     icon: "imgSvg2.svg",
     group: "OPERACIÓN",
     tabs: ["Nuevo locker", "Por ubicar", "Actualizar lockers"],
