@@ -67,16 +67,19 @@ export default function FormDialog({
   data,
   close,
   mutate,
+  inline = false,
 }: {
   form: FormState;
   data: DashboardData;
   close: () => void;
   mutate: Action;
+  inline?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState(form.initial);
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({});
   const [packages, setPackages] = useState<Record<string, unknown>[]>([
     {
       descripcion: "",
@@ -99,9 +102,9 @@ export default function FormDialog({
   );
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
+    if (!inline) dialog?.showModal();
     return () => dialog?.close();
-  }, []);
+  }, [inline]);
   function control(
     field: Field,
     value: unknown,
@@ -121,6 +124,18 @@ export default function FormDialog({
       disabled: busy,
       readOnly: field.readOnly,
     };
+    const searchable =
+      form.reception &&
+      field.options &&
+      ["id_cliente", "id_destinatario"].includes(field.name);
+    const searchKey = `${prefix}${field.name}`;
+    const options = searchable
+      ? field.options!.filter((option) =>
+          option.label
+            .toLocaleLowerCase()
+            .includes((searchValues[searchKey] || "").toLocaleLowerCase()),
+        )
+      : field.options;
     return (
       <label
         className={field.type === "textarea" ? styles.fullField : ""}
@@ -146,18 +161,35 @@ export default function FormDialog({
             onChange={(e) => change(e.target.checked)}
           />
         ) : field.options ? (
-          <select
-            {...common}
-            value={String(value ?? "")}
-            onChange={(e) => change(e.target.value)}
-          >
-            <option value="">{field.emptyLabel || "Seleccionar"}</option>
-            {field.options.map((o) => (
-              <option value={o.value} key={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <>
+            {searchable && (
+              <input
+                type="search"
+                value={searchValues[searchKey] || ""}
+                placeholder={`Buscar ${field.label.toLocaleLowerCase()}…`}
+                aria-label={`Buscar ${field.label.toLocaleLowerCase()}`}
+                disabled={busy}
+                onChange={(e) =>
+                  setSearchValues((current) => ({
+                    ...current,
+                    [searchKey]: e.target.value,
+                  }))
+                }
+              />
+            )}
+            <select
+              {...common}
+              value={String(value ?? "")}
+              onChange={(e) => change(e.target.value)}
+            >
+              <option value="">{field.emptyLabel || "Seleccionar"}</option>
+              {options!.map((o) => (
+                <option value={o.value} key={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </>
         ) : field.type === "textarea" ? (
           <textarea
             {...common}
@@ -197,41 +229,45 @@ export default function FormDialog({
         ...draft,
         ...(form.reception ? { paquetes: packages } : {}),
       });
-      close();
+      if (inline) {
+        setDraft(form.initial);
+        setPackages([
+          { descripcion: "", modalidad_pago: "pendiente", id_destinatario: "" },
+        ]);
+        setSearchValues({});
+      } else {
+        close();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar.");
     } finally {
       setBusy(false);
     }
   }
-  return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      onCancel={(e) => {
-        if (busy) e.preventDefault();
-        else close();
-      }}
-      aria-labelledby="dialog-title"
-    >
+  const formContent = (
       <form onSubmit={submit}>
+
         <div className={styles.dialogHeader}>
           <div>
-            <p className={styles.eyebrow}>
-              SGAP ·{" "}
-              {form.method === "DELETE" ? "Confirmar eliminación" : "Registro"}
-            </p>
+            {!inline && (
+              <p className={styles.eyebrow}>
+                SGAP ·{" "}
+                {form.method === "DELETE" ? "Confirmar eliminación" : "Registro"}
+              </p>
+            )}
             <h2 id="dialog-title">{form.title}</h2>
           </div>
-          <button
-            type="button"
-            className={styles.iconButton}
-            disabled={busy}
-            onClick={close}
-            aria-label="Cerrar"
-          >
-            ×
-          </button>
+          {!inline && (
+            <button
+              type="button"
+              className={styles.iconButton}
+              disabled={busy}
+              onClick={close}
+              aria-label="Cerrar"
+            >
+              ×
+            </button>
+          )}
         </div>
         {form.blocked && (
           <p className={styles.error} role="alert">
@@ -246,19 +282,7 @@ export default function FormDialog({
         )}
         {form.help && <p className={styles.formHelp}>{form.help}</p>}
         <div className={styles.formGrid}>
-          {form.fields
-            .filter(
-              (f) =>
-                !form.reception ||
-                (f.name === "id_cliente"
-                  ? !draft.cliente_nuevo
-                  : ![
-                      "cliente_nombre",
-                      "cliente_ci",
-                      "cliente_telefono",
-                    ].includes(f.name) || draft.cliente_nuevo),
-            )
-            .map((f) =>
+          {form.fields.map((f) =>
               control(f, draft[f.name], (v) => {
                 setDraft({
                   ...draft,
@@ -378,16 +402,16 @@ export default function FormDialog({
                   "id_destinatario",
                   "Cuenta del destinatario (opcional)",
                   data.clientes
-                    .filter((c) => c.persona.activo)
+                    .filter((c) => c.persona.activo && c.persona.usuario)
                     .map((c) => ({
                       value: c.id_cliente,
                       label: `${c.persona.nombre} · ${c.persona.ci || "Sin CI"}`,
                     })),
                   false,
                 ),
-                text("nombre_destinatario", "Nombre del destinatario"),
-                text("ci_destinatario", "CI del destinatario"),
-                text("telefono_destinatario", "Teléfono del destinatario"),
+                text("nombre_destinatario", "Nombre del destinatario", true),
+                text("ci_destinatario", "CI del destinatario", true),
+                text("telefono_destinatario", "Teléfono del destinatario", true),
                 ...(draft.id_sucursal_destino && size
                   ? [
                       {
@@ -444,21 +468,26 @@ export default function FormDialog({
                         p[f.name],
                         (v) =>
                           setPackages(
-                            packages.map((old, j) =>
-                              j === index
-                                ? {
-                                    ...old,
-                                    [f.name]: v,
-                                    ...(f.name.startsWith("dimension_")
-                                      ? {
-                                          id_locker: "",
-                                          id_locker_reservado: "",
-                                        }
-                                      : {}),
-                                  }
-                                : old,
-                            ),
-                          ),
+                        packages.map((old, j) => {
+                          if (j !== index) return old;
+                          const next = { ...old, [f.name]: v };
+                          if (f.name === "id_destinatario") {
+                            const recipient = data.clientes.find(
+                              (client) => client.id_cliente === String(v),
+                            );
+                            if (recipient) {
+                              next.nombre_destinatario = recipient.persona.nombre;
+                              next.ci_destinatario = recipient.persona.ci || "";
+                              next.telefono_destinatario = recipient.persona.telefono || "";
+                            }
+                          }
+                          if (f.name.startsWith("dimension_")) {
+                            next.id_locker = "";
+                            next.id_locker_reservado = "";
+                          }
+                          return next;
+                        }),
+                      ),
                         `paquete-${index}-`,
                       ),
                     )}
@@ -506,14 +535,32 @@ export default function FormDialog({
           </p>
         )}
         <div className={styles.dialogFooter}>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={busy}
-            onClick={close}
-          >
-            Cancelar
-          </button>
+          {inline ? (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={busy}
+              onClick={() => {
+                setDraft(form.initial);
+                setPackages([
+                  { descripcion: "", modalidad_pago: "pendiente", id_destinatario: "" },
+                ]);
+                setSearchValues({});
+                setError("");
+              }}
+            >
+              Limpiar formulario
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={busy}
+              onClick={close}
+            >
+              Cancelar
+            </button>
+          )}
           <button
             className={styles.primary}
             disabled={busy || Boolean(form.blocked)}
@@ -528,6 +575,22 @@ export default function FormDialog({
           </button>
         </div>
       </form>
+  );
+  return inline ? (
+    <section className={styles.inlineForm} aria-labelledby="dialog-title">
+      {formContent}
+    </section>
+  ) : (
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+        else close();
+      }}
+      aria-labelledby="dialog-title"
+    >
+      {formContent}
     </dialog>
   );
 }

@@ -110,7 +110,7 @@ export default function VistaGeneral({
         {staffReception && (
           <>
             <button className={styles.primary} onClick={reception}>
-              Nueva recepción
+              Nuevo Registro
             </button>
             <button className={styles.secondary} onClick={() => delivery()}>
               Registrar entrega

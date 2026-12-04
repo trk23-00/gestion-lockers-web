@@ -1,11 +1,25 @@
-import Link from "next/link";
 import { NIVEL_SUPERADMINISTRADOR } from "@/lib/roles";
 import type { Client, Staff } from "../sgap-types";
 import styles from "../UserDashboard.module.css";
-import Table from "../ui/Table";
+import Table, { type Column } from "../ui/Table";
 import Card from "../ui/Card";
 import { text, select } from "../ui/FormDialog";
 import type { WorkspaceView } from "../workspace-view";
+import FormularioUsuario from "./FormularioUsuario";
+
+type UnifiedUser = {
+  key: string;
+  type: "Personal" | "Cliente";
+  name: string;
+  ci: string;
+  phone: string;
+  email: string;
+  role: string;
+  branch: string;
+  access: string;
+  active: boolean;
+  source: Staff | Client;
+};
 
 function RolesPermissions() {
   return (
@@ -66,38 +80,11 @@ export default function VistaUsuarios({
 }: {
   workspace: WorkspaceView;
 }) {
-  const { tab, data, branch, branchName, customer, nivel, open, allBranches } =
+  const { tab, data, branchName, customer, nivel, open, allBranches } =
     workspace;
   const superAdmin = nivel === NIVEL_SUPERADMINISTRADOR;
-  function createCustomerAccess(c: Client) {
-    const parts = c.persona.nombre.trim().split(/\s+/);
-    open(
-      "Crear acceso de cliente",
-      "clientes",
-      [
-        text("nombre", "Nombre", true),
-        text("apellido", "Apellidos (si corresponde)"),
-        { ...text("ci", "CI", true), readOnly: !!c.persona.ci },
-        text("correo", "Correo de acceso", true, "email"),
-        {
-          ...text("password", "Contraseña inicial", true, "password"),
-          help: "Al menos 8 caracteres. Entregue estas credenciales al cliente por su canal habitual.",
-        },
-      ],
-      {
-        id: c.id_cliente,
-        accion: "crear_cuenta",
-        nombre: parts[0] || "",
-        apellido: parts.slice(1).join(" "),
-        correo: c.persona.correo || "",
-        ci: c.persona.ci || "",
-      },
-      "PATCH",
-      {
-        help: "Habilita una cuenta vinculada a esta ficha y a su historial. Verifique la identidad del cliente antes de crearla.",
-      },
-    );
-  }
+  const esAdministrador = nivel === 1 || superAdmin;
+
   function staffForm(s: Staff) {
     open(
       "Editar empleado",
@@ -143,176 +130,102 @@ export default function VistaUsuarios({
       "PATCH",
     );
   }
-  if (tab === "Nuevo usuario")
+
+  const rows: UnifiedUser[] = [
+    ...(esAdministrador ? data.personal : []).map((s) => ({
+      key: `personal-${s.id}`,
+      type: "Personal" as const,
+      name: `${s.nombre} ${s.apellido}`.trim() || "-",
+      ci: s.ci || "-",
+      phone: s.telefono || "-",
+      email: s.correo || "-",
+      role: s.rol?.nombre_rol || "-",
+      branch: branchName(s.persona.empleado.id_sucursal) || "-",
+      access: "Con cuenta",
+      active: s.activo,
+      source: s,
+    })),
+    ...data.clientes.map((c) => ({
+      key: `cliente-${c.id_cliente}`,
+      type: "Cliente" as const,
+      name: c.persona.nombre || "-",
+      ci: c.persona.ci || "-",
+      phone: c.persona.telefono || "-",
+      email: c.persona.correo || "-",
+      role: "Cliente",
+      branch: "-",
+      access: c.persona.usuario ? "Con cuenta" : "Sin cuenta",
+      active: c.persona.activo,
+      source: c,
+    })),
+  ];
+
+  const columns: Column<UnifiedUser>[] = [
+    { title: "Tipo", value: (u) => u.type, search: (u) => u.type },
+    { title: "Nombre", value: (u) => u.name, search: (u) => u.name },
+    { title: "CI", value: (u) => u.ci, search: (u) => u.ci },
+    { title: "Teléfono", value: (u) => u.phone, search: (u) => u.phone },
+    { title: "Correo", value: (u) => u.email, search: (u) => u.email },
+    { title: "Cargo", value: (u) => u.role, search: (u) => u.role },
+    { title: "Sucursal", value: (u) => u.branch, search: (u) => u.branch },
+    { title: "Acceso", value: (u) => u.access, search: (u) => u.access },
+    {
+      title: "Estado",
+      value: (u) => (u.active ? "Activo" : "Inactivo"),
+      search: (u) => (u.active ? "Activo" : "Inactivo"),
+    },
+  ];
+
+  if (tab === "Nuevo usuario") {
+    return <FormularioUsuario workspace={workspace} />;
+  }
+
+  if (tab === "Usuarios registrados") {
     return (
       <>
-        <div className={styles.twoColumns}>
-          <Card
-            title="Crear cuenta de empleado"
-            action={
-              <Link href="/registerEmpleado" className={styles.primary}>
-                Registrar empleado
-              </Link>
-            }
-          >
-            <p className={styles.muted}>
-              Registre al personal que utilizará el sistema y asigne su cargo y
-              sucursal.
-              {superAdmin
-                ? " También puede crear cuentas de administrador."
-                : " La creación de administradores corresponde al SuperAdministrador."}
-            </p>
-          </Card>
-          <Card
-            title="Crear cuenta de cliente"
-            action={
-              <Link href="/registerCliente" className={styles.primary}>
-                Registrar cliente
-              </Link>
-            }
-          >
-            <p className={styles.muted}>
-              Cree una cuenta para un cliente nuevo. Su perfil quedará
-              disponible para relacionarlo con sus paquetes.
-            </p>
-          </Card>
-        </div>
-        <Card title="Crear acceso a un cliente registrado">
-          <p className={styles.muted}>
-            Habilite el acceso al sistema para un cliente que ya tiene una
-            ficha, sin duplicar su información ni su historial.
-          </p>
+        <Card title="Usuarios registrados">
           <Table
-            rows={data.clientes.filter((c) => !c.persona.usuario)}
-            rowKey={(c) => c.id_cliente}
-            columns={[
-              { title: "Cliente", value: (c) => c.persona.nombre },
-              { title: "CI", value: (c) => c.persona.ci || "—" },
-              { title: "Teléfono", value: (c) => c.persona.telefono || "—" },
-              { title: "Correo", value: (c) => c.persona.correo || "—" },
-              {
-                title: "Estado",
-                value: (c) => (c.persona.activo ? "Activo" : "Inactivo"),
-              },
-            ]}
-            actions={(c) => (
-              <button
-                className={styles.textButton}
-                disabled={!c.persona.activo}
-                onClick={() => createCustomerAccess(c)}
-              >
-                Crear acceso
-              </button>
-            )}
-            empty="Todos los clientes registrados ya tienen una cuenta de acceso."
+            rows={rows}
+            columns={columns}
+            rowKey={(user) => user.key}
+            empty="No hay usuarios registrados para mostrar."
           />
         </Card>
+        {esAdministrador && <RolesPermissions />}
       </>
     );
-  else if (tab === "Usuarios registrados")
+  }
+
+  if (tab === "Actualizar usuario") {
     return (
       <>
-        <Card title="Personal registrado">
+        <Card title="Actualizar usuario">
           <Table
-            rows={data.personal.filter(
-              (s) => !branch || s.persona.empleado.id_sucursal === branch,
-            )}
-            rowKey={(s) => String(s.id)}
-            columns={[
-              { title: "Nombre", value: (s) => `${s.nombre} ${s.apellido}` },
-              { title: "CI", value: (s) => s.ci },
-              { title: "Correo", value: (s) => s.correo },
-              { title: "Cargo", value: (s) => s.rol.nombre_rol },
-              {
-                title: "Sucursal",
-                value: (s) => branchName(s.persona.empleado.id_sucursal),
-              },
-              {
-                title: "Estado",
-                value: (s) => (s.activo ? "Activo" : "Inactivo"),
-              },
-            ]}
-          />
-        </Card>
-        <Card title="Clientes registrados">
-          <Table
-            rows={data.clientes}
-            rowKey={(c) => c.id_cliente}
-            columns={[
-              { title: "Cliente", value: (c) => c.persona.nombre },
-              { title: "CI", value: (c) => c.persona.ci || "—" },
-              { title: "Teléfono", value: (c) => c.persona.telefono || "—" },
-              { title: "Correo", value: (c) => c.persona.correo || "—" },
-              {
-                title: "Acceso al sistema",
-                value: (c) => (c.persona.usuario ? "Con cuenta" : "Sin cuenta"),
-              },
-              {
-                title: "Estado",
-                value: (c) => (c.persona.activo ? "Activo" : "Inactivo"),
-              },
-            ]}
-          />
-        </Card>
-        <RolesPermissions />
-      </>
-    );
-  else if (tab === "Actualizar usuario")
-    return (
-      <>
-        <Card title="Actualizar datos del personal">
-          <Table
-            rows={data.personal.filter(
-              (s) => !branch || s.persona.empleado.id_sucursal === branch,
-            )}
-            rowKey={(s) => String(s.id)}
-            columns={[
-              { title: "Nombre", value: (s) => `${s.nombre} ${s.apellido}` },
-              { title: "Correo", value: (s) => s.correo },
-              { title: "Cargo", value: (s) => s.rol.nombre_rol },
-              {
-                title: "Sucursal",
-                value: (s) => branchName(s.persona.empleado.id_sucursal),
-              },
-              {
-                title: "Estado",
-                value: (s) => (s.activo ? "Activo" : "Inactivo"),
-              },
-            ]}
-            actions={(s) => (
-              <button
-                className={styles.textButton}
-                onClick={() => staffForm(s)}
-                disabled={s.rol.nivel === 5 && !superAdmin}
-              >
-                Editar
-              </button>
-            )}
-          />
-        </Card>
-        <Card title="Actualizar datos de clientes">
-          <Table
-            rows={data.clientes}
-            rowKey={(c) => c.id_cliente}
-            columns={[
-              { title: "Cliente", value: (c) => c.persona.nombre },
-              { title: "CI", value: (c) => c.persona.ci || "—" },
-              { title: "Teléfono", value: (c) => c.persona.telefono || "—" },
-              { title: "Correo", value: (c) => c.persona.correo || "—" },
-              {
-                title: "Acceso",
-                value: (c) => (c.persona.usuario ? "Con cuenta" : "Sin cuenta"),
-              },
-              {
-                title: "Estado",
-                value: (c) => (c.persona.activo ? "Activo" : "Inactivo"),
-              },
-            ]}
-            actions={(c) => (
-              <button className={styles.textButton} onClick={() => customer(c)}>
-                Editar
-              </button>
-            )}
+            rows={rows}
+            columns={columns}
+            rowKey={(user) => user.key}
+            empty="No hay usuarios disponibles para actualizar."
+            actions={(user) =>
+              user.type === "Personal" ? (
+                <button
+                  className={styles.secondary}
+                  onClick={() => staffForm(user.source as Staff)}
+                  disabled={
+                    !esAdministrador ||
+                    ((user.source as Staff).rol.nivel === 5 && !superAdmin)
+                  }
+                >
+                  Actualizar usuario
+                </button>
+              ) : (
+                <button
+                  className={styles.secondary}
+                  onClick={() => customer(user.source as Client)}
+                >
+                  Actualizar usuario
+                </button>
+              )
+            }
           />
         </Card>
         <p className={styles.muted}>
@@ -321,13 +234,14 @@ export default function VistaUsuarios({
         </p>
       </>
     );
-  else
-    return (
-      <Card title="Usuarios">
-        <p className={styles.muted}>
-          Seleccione una opción del menú Usuarios para crear, consultar o
-          actualizar cuentas y fichas del sistema.
-        </p>
-      </Card>
-    );
+  }
+
+  return (
+    <Card title="Gestión Usuarios">
+      <p className={styles.muted}>
+        Seleccione una opción del menú Gestión Usuarios para crear, consultar o
+        actualizar cuentas y fichas del sistema.
+      </p>
+    </Card>
+  );
 }

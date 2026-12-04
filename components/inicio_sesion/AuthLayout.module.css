@@ -25,7 +25,7 @@
   isolation: isolate;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 34rem) minmax(0, 27rem);
+  grid-template-columns: minmax(0, 39rem) minmax(0, 27rem);
   align-items: center;
   justify-content: center;
   column-gap: clamp(1rem, 7vw, 7rem);
@@ -67,15 +67,16 @@
   z-index: 1;
   grid-column: 1;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
   min-width: 0;
   height: 100%;
 }
 
 .welcome {
   width: 100%;
-  max-width: 34rem;
+  max-width: 39rem;
   padding: clamp(2rem, 3vw, 3.25rem);
   border: 0.0625rem solid rgba(255, 255, 255, 0.42);
   border-radius: 1.75rem;
@@ -101,6 +102,26 @@
   margin: 0;
   font-size: clamp(1rem, 1.1vw, 1.2rem);
   line-height: 1.55;
+}
+
+.welcome p + p {
+  margin-top: 0.9rem;
+}
+
+.welcomeBrand {
+  width: 100%;
+  max-width: 39rem;
+  margin-bottom: 1rem;
+  padding-inline: 1rem;
+}
+
+.formLogo {
+  display: flex;
+  width: 100%;
+}
+
+.formLogoAway {
+  display: none;
 }
 
 .eyebrow {
@@ -207,6 +228,10 @@
 
   .illustration {
     display: none;
+  }
+
+  .formLogoAway {
+    display: flex;
   }
 
   .formArea,

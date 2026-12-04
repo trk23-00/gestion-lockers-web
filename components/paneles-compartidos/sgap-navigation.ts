@@ -24,10 +24,10 @@ const sections: Record<string, DashboardSection> = {
   recepcion: {
     id: "recepcion",
     submenu: true,
-    label: "Recepción",
+    label: "Registrar Paquetes",
     icon: "imgSvg.svg",
     group: "OPERACIÓN",
-    tabs: ["Nueva recepción", "Documentos registrados", "Corregir recepción"],
+    tabs: ["Nuevo Registro", "Paquetes registrados", "Corregir registro"],
     description:
       "Registra paquetes, consulta sus documentos y corrige los datos permitidos.",
   },
@@ -74,7 +74,7 @@ const sections: Record<string, DashboardSection> = {
   usuarios: {
     id: "usuarios",
     submenu: true,
-    label: "Usuarios",
+    label: "Gestión Usuarios",
     icon: "imgSvg5.svg",
     group: "GESTIÓN",
     tabs: ["Nuevo usuario", "Usuarios registrados", "Actualizar usuario"],
@@ -146,10 +146,10 @@ export function navigation(role: PanelRole): DashboardSection[] {
             "pagos",
             "almacenes",
             "traslados",
-            "clientes",
+            "usuarios",
           ]
         : role === "almacenes"
-          ? ["general", "almacenes", "traslados", "clientes"]
+          ? ["general", "almacenes", "traslados", "usuarios"]
           : ["general", "paquetes", "pagos", "notificaciones"];
 
   return ids.map((id) => {

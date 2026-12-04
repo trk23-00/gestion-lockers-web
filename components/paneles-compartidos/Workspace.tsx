@@ -1,7 +1,7 @@
 "use client";
 
 import { BranchFilterContext } from "./ListFilters";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Package, Document } from "./sgap-types";
 import FormDialog from "./ui/FormDialog";
 import type { FormState } from "./ui/FormDialog";
@@ -55,6 +55,11 @@ export default function Workspace(props: WorkspaceProps) {
     setQr,
     setOperationDetail,
   });
+  useEffect(() => {
+    if (section === "recepcion" && tab === "Nuevo Registro" && !form) {
+      workspace.reception();
+    }
+  }, [section, tab, form]);
   const viewId =
     section === "paquetes" && tab === "Traslados" ? "traslados" : section;
   const View = views[viewId] ?? VistaPaquetes;
@@ -74,6 +79,7 @@ export default function Workspace(props: WorkspaceProps) {
           data={data}
           close={() => setForm(null)}
           mutate={mutate}
+          inline={Boolean(form.reception)}
         />
       )}
       {detail && (

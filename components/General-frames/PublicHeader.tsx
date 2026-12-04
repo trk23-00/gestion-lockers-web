@@ -12,7 +12,7 @@ export default function PublicHeader({
   section,
   basePath = "",
 }: {
-  section: PublicSection;
+  section: PublicSection | null;
   basePath?: string;
 }) {
   const sectionHref = (id: PublicSection) => `${basePath}#${id}`;

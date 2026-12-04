@@ -72,7 +72,7 @@ const PasswordForm = ({ correoCuenta, volver }: { correoCuenta?: string; volver:
       </p>
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="correo">
-          Correo Electrónico
+          Correo Electrónico <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <input
           id="correo"
@@ -87,7 +87,7 @@ const PasswordForm = ({ correoCuenta, volver }: { correoCuenta?: string; volver:
 
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="codigo">
-          Código
+          Código <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <input
           id="codigo"

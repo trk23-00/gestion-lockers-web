@@ -101,7 +101,7 @@ const RegisterForm = ({
       <div className={styles.fieldsGrid}>
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="nombre">
-            Nombre
+            Nombre <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="nombre"
@@ -114,7 +114,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="apellido">
-            Apellidos
+            Apellidos <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="apellido"
@@ -127,7 +127,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="ci">
-            Carnet de Identidad
+            Carnet de Identidad <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="ci"
@@ -141,7 +141,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="correo">
-            Correo Electrónico
+            Correo Electrónico <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="correo"
@@ -154,7 +154,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="cargo">
-            Cargo
+            Cargo <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <select
             id="cargo"
@@ -171,7 +171,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="sucursal">
-            Sucursal
+            Sucursal <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <select
             id="sucursal"
@@ -202,7 +202,7 @@ const RegisterForm = ({
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="password">
-            Contraseña
+            Contraseña <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="password"

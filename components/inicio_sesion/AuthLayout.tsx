@@ -48,7 +48,7 @@ export default function AuthLayout({
     <div className={styles.authShell}>
       {showPublicHeader && (
         <div className={styles.publicHeaderScope}>
-          <PublicHeader section="inicio" basePath="/" />
+          <PublicHeader section={null} basePath="/" />
         </div>
       )}
       <main className={pageClasses}>
@@ -57,17 +57,32 @@ export default function AuthLayout({
             className={styles.illustration}
             aria-label="Sistema de almacenamiento de paquetes"
           >
+            <div className={styles.welcomeBrand}>
+              <Logo />
+            </div>
             <div className={styles.welcome}>
               <span className={styles.eyebrow}>BIENVENIDOS</span>
               <h2>AL SISTEMA DE GESTIÓN DE ALMACENAMIENTO DE PAQUETES</h2>
               <p>
-                Organiza, almacena y administra cada entrega con confianza.
+                SGAP es la plataforma de Cofre Express para administrar el
+                recorrido de cada paquete desde su recepción hasta su entrega.
+                El personal puede registrar remitentes y destinatarios, asignar
+                lockers, coordinar traslados entre sucursales y consultar el
+                historial de movimientos de cada envío.
+              </p>
+              <p>
+                Los clientes pueden hacer seguimiento de sus paquetes y revisar
+                los pagos y avisos relacionados con sus envíos. Inicia sesión
+                con las credenciales que te asignó la organización para acceder
+                a las funciones que corresponden a tu perfil.
               </p>
             </div>
           </aside>
         )}
         <section className={formAreaClasses}>
-          <Logo />
+          <div className={showWelcome ? styles.formLogoAway : styles.formLogo}>
+            <Logo />
+          </div>
           <form
             className={`${styles.authContainer} ${variant === "wide" ? styles.wide : ""}`}
             onSubmit={manejarEnvio}

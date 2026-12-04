@@ -2,6 +2,11 @@ import { Prisma } from "@prisma/client";
 import { obtenerUsuarioSesion } from "@/lib/sesion";
 import { respuestaErrorPrisma } from "@/lib/errores-db";
 import {
+  ErrorImagenEmpleado,
+  quitarImagenEmpleado,
+  subirImagenEmpleado,
+} from "@/lib/cloudinary-empleados";
+import {
   consultarDatos,
   modificar,
   serializar,
@@ -14,6 +19,7 @@ async function atender(
   req: Request,
   ctx: { params: Promise<{ recurso: string }> },
 ) {
+  let uploadedImage: { url: string; publicId: string } | null = null;
   try {
     const sesion = await obtenerUsuarioSesion();
     if (!sesion)
@@ -34,17 +40,35 @@ async function atender(
     // Host conserva el origen que el navegador utiliza para esta petición.
     if (origin && new URL(origin).host !== req.headers.get("host"))
       throw new ErrorOperacion("Origen no permitido.", 403);
-    if (!req.headers.get("content-type")?.includes("application/json"))
-      throw new ErrorOperacion("Envíe un formulario JSON.", 415);
-    const body = await req.json();
+    const contentType = req.headers.get("content-type") || "";
+    let body: Record<string, unknown>;
+    if (contentType.includes("multipart/form-data") && recurso === "cuenta") {
+      const form = await req.formData();
+      body = Object.fromEntries(form.entries());
+      const image = form.get("imagen");
+      if (image instanceof File && image.size > 0) {
+        if (sesion.rol.nivel === 4)
+          throw new ErrorOperacion("Los clientes no pueden cambiar una foto de empleado.", 403);
+        uploadedImage = await subirImagenEmpleado(image);
+        body.imagen = uploadedImage.url;
+      }
+    } else {
+      if (!contentType.includes("application/json"))
+        throw new ErrorOperacion("Envíe un formulario JSON.", 415);
+      body = await req.json();
+    }
     if (!body || typeof body !== "object" || Array.isArray(body))
       throw new ErrorOperacion("Formulario inválido.");
     const result = await modificar(sesion, recurso, req.method, body);
+    uploadedImage = null;
     return Response.json({
       message: "Operación guardada correctamente.",
       result: serializar(result),
     });
   } catch (e) {
+    if (uploadedImage) await quitarImagenEmpleado(uploadedImage.publicId);
+    if (e instanceof ErrorImagenEmpleado)
+      return Response.json({ message: e.message }, { status: e.status });
     if (e instanceof ErrorOperacion)
       return Response.json({ message: e.message }, { status: e.status });
     if (e instanceof SyntaxError)

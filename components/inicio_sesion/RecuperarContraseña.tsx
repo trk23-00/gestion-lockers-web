@@ -55,7 +55,7 @@ const RecuperarContraseña = () => {
     <AuthLayout title="NUEVA CONTRASEÑA" onSubmit={recuperarContraseña} centered showWelcome={false}>
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="password">
-          Contraseña Nueva
+          Contraseña Nueva <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <input
           id="password"
@@ -69,7 +69,7 @@ const RecuperarContraseña = () => {
 
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="confirmPassword">
-          Confirmar Contraseña
+          Confirmar Contraseña <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <input
           id="confirmPassword"

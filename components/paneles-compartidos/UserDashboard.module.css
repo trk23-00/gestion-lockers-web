@@ -32,8 +32,17 @@
   font-size: inherit;
   line-height: inherit;
 }
-.shell button {
+.shell button,
+.shell select,
+.shell option,
+.shell input[type="checkbox"],
+.shell input[type="file"],
+.shell input[type="file"]::file-selector-button {
   cursor: pointer;
+}
+.shell input:not([type="checkbox"]):not([type="file"]),
+.shell textarea {
+  cursor: text;
 }
 .shell button:disabled {
   cursor: not-allowed;
@@ -751,6 +760,28 @@
 .dialog::backdrop {
   background: #30201380;
 }
+.inlineForm {
+  width: 100%;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 12px 36px #30201312;
+}
+.inlineForm .dialogHeader {
+  margin-bottom: 24px;
+}
+.inlineForm .dialogHeader h2 {
+  color: var(--brand);
+  font-size: 24px;
+}
+.inlineForm .packageDrafts {
+  margin-top: 28px;
+}
+.inlineForm .dialogFooter {
+  justify-content: flex-end;
+}
 .dialogHeader {
   display: flex;
   justify-content: space-between;
@@ -1140,9 +1171,6 @@
     box-shadow: none;
     border: 0;
   }
-  .shell:has(.dialog[open]) .main {
-    display: none;
-  }
   .dialog::backdrop {
     background: white;
   }
@@ -1156,4 +1184,129 @@
 
 .reservedDot {
   background: #d39330;
+}
+
+
+/* Perfil de cuenta editable en la misma vista. */
+.accountCard {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 12px 32px #3020130d;
+}
+.accountHero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 28px;
+  background: linear-gradient(120deg, #fff7e9, #fff 72%);
+  border-bottom: 1px solid var(--border);
+}
+.accountPhoto,
+.accountPhotoFallback {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 104px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px #30201318;
+}
+.accountPhoto {
+  object-fit: cover;
+}
+.accountHeroText h2 {
+  color: var(--brand);
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.accountHeroText p {
+  color: var(--muted);
+  margin-top: 4px;
+}
+.accountBody {
+  padding: 28px;
+}
+.accountActions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.accountEditGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.accountEditGrid .fullField {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .inlineForm {
+    padding: 18px;
+  }
+  .accountHero {
+    align-items: flex-start;
+    padding: 20px;
+    gap: 14px;
+  }
+  .accountPhoto,
+  .accountPhotoFallback {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+    border-radius: 20px;
+  }
+  .accountHeroText h2 {
+    font-size: 19px;
+  }
+  .accountBody {
+    padding: 20px;
+  }
+  .accountEditGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.modeSwitch {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 24px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--canvas);
+}
+.modeSwitch button {
+  min-height: 40px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.modeSwitch button.modeSelected {
+  background: white;
+  color: var(--brand);
+  box-shadow: 0 2px 8px #30201318;
+}
+.modeSwitch button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.successText {
+  color: #167348;
+  margin-top: 14px !important;
 }

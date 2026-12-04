@@ -58,7 +58,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
       <div className={styles.fieldsGrid}>
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="nombre">
-            Nombre
+            Nombre <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="nombre"
@@ -72,7 +72,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="apellido">
-            Apellidos
+            Apellidos <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="apellido"
@@ -86,7 +86,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="ci">
-            Carnet de Identidad
+            Carnet de Identidad <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="ci"
@@ -100,7 +100,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="telefono">
-            Número de Celular
+            Número de Celular <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="telefono"
@@ -115,7 +115,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="correo">
-            Correo Electrónico
+            Correo Electrónico <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="correo"
@@ -129,7 +129,7 @@ const RegisterClientForm = ({ volver }: { volver: string }) => {
 
         <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="password">
-            Contraseña
+            Contraseña <span className={styles.requiredMark} aria-hidden="true">*</span>
           </label>
           <input
             id="password"

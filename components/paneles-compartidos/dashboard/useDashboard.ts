@@ -24,6 +24,13 @@ const legacyPaymentViews: Record<string, string> = {
   Cobros: "Cobros realizados",
   Devoluciones: "Corregir pagos",
 };
+const legacyReceptionViews: Record<string, string> = {
+  "Nueva recepción": "Nuevo Registro",
+  "Documentos registrados": "Paquetes registrados",
+  Documentos: "Paquetes registrados",
+  "Corregir recepción": "Corregir registro",
+  Recepción: "Nuevo Registro",
+};
 
 export function useDashboard(role: PanelRole) {
   const router = useRouter();
@@ -101,11 +108,9 @@ export function useDashboard(role: PanelRole) {
           ? "entregas"
           : requestedId;
       const wanted =
-        id === "recepcion" && requestedTab === "Documentos"
-          ? "Documentos registrados"
-          : id === "recepcion" && requestedTab === "Recepción"
-            ? "Nueva recepción"
-            : id === "usuarios" &&
+        id === "recepcion"
+          ? legacyReceptionViews[requestedTab] || requestedTab
+          : id === "usuarios" &&
                 ["Personal", "Clientes", "Cargos y accesos"].includes(
                   requestedTab,
                 )
@@ -228,6 +233,7 @@ export function useDashboard(role: PanelRole) {
     mutate,
     logout,
     retryLoad,
+    refreshData: refresh,
     toggleSection,
   };
 }

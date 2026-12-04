@@ -10,12 +10,14 @@ export default function PackageTable({
   clientName,
   onDetail,
   action,
+  showDetail = true,
 }: {
   rows: Package[];
   admin: boolean;
   clientName: (item: Package) => string;
   onDetail: (item: Package) => Promise<void>;
   action?: (item: Package) => ReactNode;
+  showDetail?: boolean;
 }) {
   const packageColumns: Column<Package>[] = [
     { title: "Paquete", value: (p) => p.codigo },
@@ -40,9 +42,11 @@ export default function PackageTable({
       exportName={admin ? "paquetes" : undefined}
       actions={(p) => (
         <>
-          <button className={styles.textButton} onClick={() => onDetail(p)}>
-            Ver detalle →
-          </button>
+          {showDetail && (
+            <button className={styles.secondary} onClick={() => onDetail(p)}>
+              Ver Detalle
+            </button>
+          )}
           {action?.(p)}
         </>
       )}

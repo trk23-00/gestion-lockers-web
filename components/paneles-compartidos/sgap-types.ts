@@ -28,7 +28,7 @@ export type Staff = {
   telefono: string | null;
   activo: boolean;
   rol: { nivel: number; nombre_rol: string };
-  persona: { empleado: { id_sucursal: string } };
+  persona: { empleado: { id_sucursal: string; imagen?: string | null } };
 };
 export type Pending = {
   id_pago_pendiente: string;

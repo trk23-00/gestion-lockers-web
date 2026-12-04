@@ -166,3 +166,6 @@
     row-gap: 0.4rem;
   }
 }
+
+
+.requiredMark { color: #c62828; font-weight: 800; }

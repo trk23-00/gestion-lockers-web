@@ -32,6 +32,7 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
     mutate,
     logout,
     retryLoad,
+    refreshData,
     toggleSection,
   } = useDashboard(role);
 
@@ -89,6 +90,7 @@ export default function UserDashboard({ role }: { role: PanelRole }) {
                 branch={branch}
                 mutate={mutate}
                 navigate={navigate}
+                refreshData={refreshData}
               />
             )}
           </DashboardContent>

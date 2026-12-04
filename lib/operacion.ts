@@ -262,7 +262,9 @@ export async function consultarDatos(s: Sesion) {
             activo: true,
             rol: true,
             persona: {
-              select: { empleado: { select: { id_sucursal: true } } },
+              select: {
+                empleado: { select: { id_sucursal: true, imagen: true } },
+              },
             },
           },
         })
@@ -1419,6 +1421,16 @@ export async function modificar(
           where: { id_persona: s.id_persona },
           data: { nombre: `${nombre} ${apellido}`, telefono },
         });
+        if (b.imagen !== undefined && nivel !== 4) {
+          exigir(
+            imagenCloudinaryValida(b.imagen),
+            "La fotografía debe ser una imagen válida de Cloudinary.",
+          );
+          await tx.empleado.update({
+            where: { id_empleado: s.id_persona },
+            data: { imagen: b.imagen },
+          });
+        }
         await tx.usuario.update({ where: { id: s.id }, data });
         return { id: s.id };
       }

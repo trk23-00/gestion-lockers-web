@@ -72,7 +72,7 @@ const LoginForm = () => {
       <p className={styles.intro}>¡Bienvenido de nuevo!</p>
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="correo">
-          Correo Electrónico
+          Correo Electrónico <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <input
           id="correo"
@@ -85,7 +85,7 @@ const LoginForm = () => {
       </div>
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="password">
-          Contraseña
+          Contraseña <span className={styles.requiredMark} aria-hidden="true">*</span>
         </label>
         <div className={styles.passwordField}>
           <input

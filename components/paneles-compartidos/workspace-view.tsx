@@ -22,9 +22,10 @@ export type WorkspaceProps = {
   branch: string;
   mutate: Action;
   navigate: (section: string, tab?: string) => void;
+  refreshData: () => Promise<void>;
 };
 export function createWorkspaceView(
-  { data, tab, tabTitle, branch, navigate }: WorkspaceProps,
+  { data, tab, tabTitle, branch, navigate, mutate, refreshData }: WorkspaceProps,
   dialogs: {
     setForm: (form: FormState) => void;
     setDetail: (detail: Package | Document) => void;
@@ -98,14 +99,10 @@ export function createWorkspaceView(
   }
   function reception() {
     open(
-      "Nueva recepción",
+      "Nuevo Registro",
       "recepciones",
       [
         select("id_sucursal_destino", "Sucursal de destino", allBranches),
-        text("cliente_nuevo", "Registrar un cliente nuevo", false, "checkbox"),
-        text("cliente_nombre", "Nombre del cliente", true),
-        text("cliente_ci", "CI del cliente", true),
-        text("cliente_telefono", "Teléfono del cliente"),
         select(
           "id_cliente",
           "Cliente que deja los paquetes",
@@ -124,7 +121,6 @@ export function createWorkspaceView(
         reception: true,
         branchContext: branchContext("Sucursal de origen"),
         blocked: missingBranch,
-        help: "Un documento agrupa todos los paquetes de esta recepción. El pago anticipado registra el ingreso efectivo de dinero.",
       },
     );
   }
@@ -239,6 +235,7 @@ export function createWorkspaceView(
   function packageTable(
     rows: Package[],
     action?: (item: Package) => ReactNode,
+    showDetail = true,
   ) {
     return (
       <PackageTable
@@ -247,6 +244,7 @@ export function createWorkspaceView(
         clientName={clientName}
         onDetail={packageDetail}
         action={action}
+        showDetail={showDetail}
       />
     );
   }
@@ -299,6 +297,8 @@ export function createWorkspaceView(
     code,
     customer,
     allBranches,
+    mutate,
+    refreshData,
   };
 }
 

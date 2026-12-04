@@ -10,7 +10,7 @@ export default function ImagenEmpleadoField({
   return (
     <div className={styles.inputGroup}>
       <label className={styles.label} htmlFor="imagen-empleado">
-        Imagen del empleado
+        Imagen del empleado <span className={styles.requiredMark} aria-hidden="true">*</span>
       </label>
       <input
         id="imagen-empleado"
